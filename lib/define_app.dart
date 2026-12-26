@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:kova_app/providers/theme_provider.dart';
+import 'package:kova_app/ui/screens/auth_screen.dart';
+import 'package:kova_app/ui/screens/welcome_screen.dart';
+import 'package:kova_app/ui/widgets/kova_route.dart';
 
 class App extends StatefulWidget {
-  const new({super.key});
+  const App({super.key});
 
   @override
   State<App> createState() => _AppState();
@@ -13,7 +16,17 @@ class _AppState extends State<App> {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: default_ui_theme,
+      theme: defaultUiTheme,
+      home: Builder(
+        builder: (innerContext) => WelcomeScreen(
+          onStart: () {
+            Navigator.of(innerContext).pushReplacement(
+              kovaRoute(const AuthScreen()),
+            );
+          },
+        ),
+      ),
     );
   }
 }
+

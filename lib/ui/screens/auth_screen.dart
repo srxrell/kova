@@ -1,0 +1,240 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:kova_app/ui/widgets/kova_glow_background.dart';
+
+class AuthScreen extends StatefulWidget {
+  final Future<void> Function(String email, String password)? onLogin;
+  final Future<void> Function(String username, String email, String password)? onRegister;
+
+  const AuthScreen({
+    super.key,
+    this.onLogin,
+    this.onRegister,
+  });
+
+  @override
+  State<AuthScreen> createState() => _AuthScreenState();
+}
+
+class _AuthScreenState extends State<AuthScreen> {
+  bool _isLogin = true;
+  bool _isLoading = false;
+
+  final _usernameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _toggleMode() {
+    setState(() {
+      _isLogin = !_isLogin;
+    });
+  }
+
+  Future<void> _submit() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    final username = _usernameController.text.trim();
+
+    if (email.isEmpty || password.length < 6 || (!_isLogin && username.isEmpty)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Заполните все поля (пароль от 6 символов)')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      if (_isLogin) {
+        await widget.onLogin?.call(email, password);
+      } else {
+        await widget.onRegister?.call(username, email, password);
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Widget _buildInput({
+    required TextEditingController controller,
+    required String hint,
+    bool obscure = false,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
+    return TextField(
+      controller: controller,
+      obscureText: obscure,
+      keyboardType: keyboardType,
+      style: GoogleFonts.geologica(
+        fontSize: 20,
+        fontWeight: FontWeight.w500,
+        color: Colors.black,
+      ),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: GoogleFonts.geologica(
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: const Color(0xFF9E9EA8),
+        ),
+        filled: true,
+        fillColor: const Color(0xFFF3F3F6),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildButton({
+    required String label,
+    required VoidCallback? onPressed,
+    bool loading = false,
+  }) {
+    return SizedBox(
+      width: double.infinity,
+      height: 56,
+      child: ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.black,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: Colors.black54,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+        ),
+        onPressed: onPressed,
+        child: loading
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: Colors.white,
+                ),
+              )
+            : Text(
+                label,
+                style: GoogleFonts.geologica(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: KovaGlowBackground(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Шапка с логотипом K. и заголовком
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFFF4F1FF), Color(0xFFE5DEFF)],
+                      ),
+                    ),
+                    child: Text(
+                      'K.',
+                      style: GoogleFonts.geologica(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        color: const Color(0xFF1A1625),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Text(
+                    _isLogin ? 'ВХОД' : 'РЕГИСТРАЦИЯ',
+                    style: GoogleFonts.geologica(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.black,
+                    ),
+                  ),
+                ],
+              ),
+
+              const Spacer(),
+
+              // Поля ввода с плавным появлением username при регистрации
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                child: Column(
+                  children: [
+                    if (!_isLogin) ...[
+                      _buildInput(
+                        controller: _usernameController,
+                        hint: 'Введите юзернейм',
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    _buildInput(
+                      controller: _emailController,
+                      hint: 'Введите почту',
+                      keyboardType: TextInputType.emailAddress,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildInput(
+                      controller: _passwordController,
+                      hint: 'Введите пароль',
+                      obscure: true,
+                    ),
+                    const SizedBox(height: 16),
+                    _buildButton(
+                      label: _isLogin ? 'Войти' : 'Создать аккаунт',
+                      onPressed: _isLoading ? null : _submit,
+                      loading: _isLoading,
+                    ),
+                  ],
+                ),
+              ),
+
+              const Spacer(),
+
+              // Нижний блок переключения режима
+              Text(
+                _isLogin ? 'Нет аккаунта?' : 'Уже есть аккаунт?',
+                style: GoogleFonts.geologica(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.black,
+                ),
+              ),
+              const SizedBox(height: 8),
+              _buildButton(
+                label: _isLogin ? 'Зарегистрироваться' : 'Войти',
+                onPressed: _isLoading ? null : _toggleMode,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
