@@ -154,7 +154,7 @@ class MockStore extends ChangeNotifier {
   bool notifyComments = true;
   bool hideNsfw = true;
   int themeModeIndex = 0;
-  String language = 'ru';
+  String language = 'en';
 
   ThemeMode get themeMode {
     switch (themeModeIndex) {
@@ -453,8 +453,8 @@ class MockStore extends ChangeNotifier {
       default:
         themeModeIndex = 0;
     }
-    final lang = (data['language'] ?? 'ru').toString();
-    language = (lang == 'en') ? 'en' : 'ru';
+    final lang = (data['language'] ?? 'en').toString();
+    language = (lang == 'ru') ? 'ru' : 'en';
   }
 
   Future<void> fetchMe() async {
