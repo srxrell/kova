@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/ui/screens/notifications.dart';
 import 'package:kova_app/ui/screens/profile_view.dart';
+import 'package:kova_app/ui/screens/publish_art.dart';
 import 'package:kova_app/ui/screens/saved.dart';
 
 class FeedScreen extends StatefulWidget {
@@ -294,6 +295,8 @@ class _BottomNavBar extends StatelessWidget {
                     Navigator.of(context).push(MaterialPageRoute(builder: (context) => ProfileView()))
                   } else if (i==2) {
                     Navigator.of(context).push(MaterialPageRoute(builder: (context) => SavedScreen()))
+                  } else if (i==1) {
+                    Navigator.of(context).push(MaterialPageRoute(builder: (context) => PublishGalleryPickerScreen()))
                   }
                 },
                 icon: Icon(

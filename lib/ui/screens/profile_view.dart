@@ -4,7 +4,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/ui/screens/homepage.dart';
 import 'package:kova_app/ui/screens/notifications.dart';
+import 'package:kova_app/ui/screens/publish_art.dart';
 import 'package:kova_app/ui/screens/saved.dart';
+import 'package:kova_app/ui/screens/settings.dart';
 
 class ProfileView extends StatefulWidget {
   final String displayName;
@@ -62,7 +64,9 @@ class _ProfileViewState extends State<ProfileView> {
                     ListTile(
                       title: Text("Настройки"),
                       trailing: Icon(Iconsax.setting),
-                      onTap: (){},
+                      onTap: (){
+                        Navigator.of(context).push(MaterialPageRoute(builder: (context) => SettingsScreen()));
+                      },
                     ),
                     ListTile(
                       title: Text("Политика"),
@@ -83,8 +87,11 @@ class _ProfileViewState extends State<ProfileView> {
           if (index == 0) {
             Navigator.of(context).pop(); // вернуться в ленту
           }
-          // index == 1 -> загрузка арта
-          // index == 2 -> закладки
+          else if (index == 1) {
+            Navigator.of(context).push(MaterialPageRoute(builder: (context) => PublishGalleryPickerScreen()));
+          } else if (index == 2) {
+            Navigator.of(context).push(MaterialPageRoute(builder: (context) => SavedScreen()));
+          }
         },
       ),
       body: SafeArea(
