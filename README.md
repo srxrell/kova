@@ -25,3 +25,6 @@
 - **Хранение сессии:** `flutter_secure_storage` (Android Keystore / EncryptedSharedPreferences)
 - **Медиа:** `photo_manager`
 - **UI:** шрифт `Geologica`, иконки `iconsax_flutter`, уведомления `delightful_toast`
+
+
+ПРИЛОЖЕНИЕ ПОКА НЕ ДОРАБОТАНО, КОД БЫЛ ВЫСТАВЛЕН ДЛЯ GITHUB, НЕ ДЛЯ СКАЧИВАНИЯ ГОТОВОГО ПРИЛОЖЕНИЯ! ALPHA ВЕРСИЯ ПОКА В РАЗРАБОТКЕ
