@@ -18,10 +18,9 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  // Индексы в IndexedStack: 0 = Feed, 1 = Saved, 2 = Profile
+
   late int _stackIndex;
 
-  // Индекс в нижней панели: 0 = Feed, 1 = Publish, 2 = Saved, 3 = Profile
   int get _navIndex {
     if (_stackIndex == 0) return 0;
     if (_stackIndex == 1) return 2;

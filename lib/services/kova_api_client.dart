@@ -78,7 +78,7 @@ class KovaApiClient {
             'password': password,
           }),
         )
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 30));
     return Map<String, dynamic>.from(_decodeResponse(res) as Map);
   }
 
@@ -95,26 +95,32 @@ class KovaApiClient {
             'password': password,
           }),
         )
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 30));
     return Map<String, dynamic>.from(_decodeResponse(res) as Map);
   }
 
   Future<Map<String, dynamic>> getMe() async {
     final res = await http
         .get(_uri('/api/me'), headers: _headers())
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 30));
     return Map<String, dynamic>.from(_decodeResponse(res) as Map);
   }
 
-  Future<void> updateMe({
+  Future<Map<String, dynamic>> updateMe({
+    String? username,
     String? firstName,
     String? lastName,
+    String? bio,
     bool? isPrivate,
+    String? avatarPosition,
   }) async {
     final body = <String, dynamic>{};
+    if (username != null) body['username'] = username;
     if (firstName != null) body['firstname'] = firstName;
     if (lastName != null) body['lastname'] = lastName;
+    if (bio != null) body['bio'] = bio;
     if (isPrivate != null) body['isprivate'] = isPrivate;
+    if (avatarPosition != null) body['avatar_position'] = avatarPosition;
 
     final res = await http
         .patch(
@@ -122,20 +128,68 @@ class KovaApiClient {
           headers: _headers(jsonBody: true),
           body: jsonEncode(body),
         )
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 30));
+    return Map<String, dynamic>.from(_decodeResponse(res) as Map);
+  }
+
+  Future<void> deleteMe() async {
+    final res = await http
+        .delete(_uri('/api/me'), headers: _headers())
+        .timeout(const Duration(seconds: 30));
     _decodeResponse(res);
   }
 
-  Future<String> uploadAvatar(Uint8List bytes, {String filename = 'avatar.jpg'}) async {
+  Future<void> updateEmail({
+    required String email,
+    required String password,
+  }) async {
+    final res = await http
+        .patch(
+          _uri('/api/me/email'),
+          headers: _headers(jsonBody: true),
+          body: jsonEncode({'email': email, 'password': password}),
+        )
+        .timeout(const Duration(seconds: 30));
+    _decodeResponse(res);
+  }
+
+  Future<void> updatePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final res = await http
+        .patch(
+          _uri('/api/me/password'),
+          headers: _headers(jsonBody: true),
+          body: jsonEncode({
+            'current_password': currentPassword,
+            'new_password': newPassword,
+          }),
+        )
+        .timeout(const Duration(seconds: 30));
+    _decodeResponse(res);
+  }
+
+  Future<String> uploadAvatar(
+    Uint8List bytes, {
+    String filename = 'avatar.jpg',
+  }) async {
     final req = http.MultipartRequest('PATCH', _uri('/api/me/avatar'));
     req.headers.addAll(_headers());
     req.files.add(
       http.MultipartFile.fromBytes('image', bytes, filename: filename),
     );
-    final streamed = await req.send().timeout(const Duration(seconds: 30));
+    final streamed = await req.send().timeout(const Duration(seconds: 40));
     final res = await http.Response.fromStream(streamed);
     final data = Map<String, dynamic>.from(_decodeResponse(res) as Map);
     return (data['avatar'] ?? '').toString();
+  }
+
+  Future<void> deleteAvatar() async {
+    final res = await http
+        .delete(_uri('/api/me/avatar'), headers: _headers())
+        .timeout(const Duration(seconds: 30));
+    _decodeResponse(res);
   }
 
   Future<Map<String, dynamic>> updateBannerColor(String hexColor) async {
@@ -145,7 +199,7 @@ class KovaApiClient {
           headers: _headers(jsonBody: true),
           body: jsonEncode({'color': hexColor}),
         )
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 30));
     return Map<String, dynamic>.from(_decodeResponse(res) as Map);
   }
 
@@ -158,7 +212,7 @@ class KovaApiClient {
     req.files.add(
       http.MultipartFile.fromBytes('image', bytes, filename: filename),
     );
-    final streamed = await req.send().timeout(const Duration(seconds: 30));
+    final streamed = await req.send().timeout(const Duration(seconds: 40));
     final res = await http.Response.fromStream(streamed);
     return Map<String, dynamic>.from(_decodeResponse(res) as Map);
   }
@@ -166,14 +220,38 @@ class KovaApiClient {
   Future<Map<String, dynamic>> getUserProfile(String userId) async {
     final res = await http
         .get(_uri('/api/users/$userId'), headers: _headers())
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 30));
     return Map<String, dynamic>.from(_decodeResponse(res) as Map);
+  }
+
+  Future<List<Map<String, dynamic>>> searchUsers(String query) async {
+    final res = await http
+        .get(_uri('/api/users/search', {'q': query}), headers: _headers())
+        .timeout(const Duration(seconds: 30));
+    final list = _decodeResponse(res) as List;
+    return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> getFollowers(String userId) async {
+    final res = await http
+        .get(_uri('/api/users/$userId/followers'), headers: _headers())
+        .timeout(const Duration(seconds: 30));
+    final list = _decodeResponse(res) as List;
+    return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> getFollowing(String userId) async {
+    final res = await http
+        .get(_uri('/api/users/$userId/following'), headers: _headers())
+        .timeout(const Duration(seconds: 30));
+    final list = _decodeResponse(res) as List;
+    return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
   Future<bool> toggleFollow(String userId) async {
     final res = await http
         .post(_uri('/api/users/$userId/follow'), headers: _headers())
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 30));
     final data = Map<String, dynamic>.from(_decodeResponse(res) as Map);
     return data['following'] == true;
   }
@@ -181,7 +259,7 @@ class KovaApiClient {
   Future<List<Map<String, dynamic>>> getArtworks() async {
     final res = await http
         .get(_uri('/api/artworks'), headers: _headers())
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 30));
     final list = _decodeResponse(res) as List;
     return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
@@ -189,7 +267,7 @@ class KovaApiClient {
   Future<List<Map<String, dynamic>>> searchArtworks(String query) async {
     final res = await http
         .get(_uri('/api/artworks/search', {'q': query}), headers: _headers())
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 30));
     final list = _decodeResponse(res) as List;
     return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
@@ -197,7 +275,7 @@ class KovaApiClient {
   Future<List<Map<String, dynamic>>> getUserArtworks(String userId) async {
     final res = await http
         .get(_uri('/api/users/$userId/artworks'), headers: _headers())
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 30));
     final list = _decodeResponse(res) as List;
     return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
@@ -205,11 +283,25 @@ class KovaApiClient {
   Future<Map<String, dynamic>> publishArtwork({
     required String title,
     required Uint8List imageBytes,
+    String? description,
+    String? externalLink,
+    List<String> tags = const [],
+    bool allowComments = true,
     String filename = 'artwork.jpg',
   }) async {
     final req = http.MultipartRequest('POST', _uri('/api/artworks'));
     req.headers.addAll(_headers());
     req.fields['title'] = title;
+    if (description != null && description.isNotEmpty) {
+      req.fields['description'] = description;
+    }
+    if (externalLink != null && externalLink.isNotEmpty) {
+      req.fields['external_link'] = externalLink;
+    }
+    if (tags.isNotEmpty) {
+      req.fields['tags'] = jsonEncode(tags);
+    }
+    req.fields['allow_comments'] = allowComments ? 'true' : 'false';
     req.files.add(
       http.MultipartFile.fromBytes('image', imageBytes, filename: filename),
     );
@@ -221,14 +313,40 @@ class KovaApiClient {
   Future<void> deleteArtwork(String artworkId) async {
     final res = await http
         .delete(_uri('/api/artworks/$artworkId'), headers: _headers())
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 30));
     _decodeResponse(res);
+  }
+
+  Future<Map<String, dynamic>> toggleLike(String artworkId) async {
+    final res = await http
+        .post(_uri('/api/artworks/$artworkId/like'), headers: _headers())
+        .timeout(const Duration(seconds: 30));
+    return Map<String, dynamic>.from(_decodeResponse(res) as Map);
+  }
+
+  Future<List<Map<String, dynamic>>> getComments(String artworkId) async {
+    final res = await http
+        .get(_uri('/api/artworks/$artworkId/comments'), headers: _headers())
+        .timeout(const Duration(seconds: 30));
+    final list = _decodeResponse(res) as List;
+    return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<Map<String, dynamic>> addComment(String artworkId, String text) async {
+    final res = await http
+        .post(
+          _uri('/api/artworks/$artworkId/comments'),
+          headers: _headers(jsonBody: true),
+          body: jsonEncode({'text': text}),
+        )
+        .timeout(const Duration(seconds: 30));
+    return Map<String, dynamic>.from(_decodeResponse(res) as Map);
   }
 
   Future<List<Map<String, dynamic>>> getBookmarks() async {
     final res = await http
         .get(_uri('/api/bookmarks'), headers: _headers())
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 30));
     final list = _decodeResponse(res) as List;
     return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
@@ -236,8 +354,30 @@ class KovaApiClient {
   Future<bool> toggleBookmark(String artworkId) async {
     final res = await http
         .post(_uri('/api/artworks/$artworkId/bookmark'), headers: _headers())
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 30));
     final data = Map<String, dynamic>.from(_decodeResponse(res) as Map);
     return data['bookmarked'] == true;
+  }
+
+  Future<List<Map<String, dynamic>>> getNotifications() async {
+    final res = await http
+        .get(_uri('/api/notifications'), headers: _headers())
+        .timeout(const Duration(seconds: 30));
+    final list = _decodeResponse(res) as List;
+    return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    final res = await http
+        .post(_uri('/api/notifications/read-all'), headers: _headers())
+        .timeout(const Duration(seconds: 30));
+    _decodeResponse(res);
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    final res = await http
+        .post(_uri('/api/notifications/$id/read'), headers: _headers())
+        .timeout(const Duration(seconds: 30));
+    _decodeResponse(res);
   }
 }

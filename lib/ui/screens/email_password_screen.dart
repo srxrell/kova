@@ -19,6 +19,9 @@ class _EmailPasswordScreenState extends State<EmailPasswordScreen> {
   final TextEditingController _newPassController = TextEditingController();
   final TextEditingController _confirmPassController = TextEditingController();
 
+  bool _savingEmail = false;
+  bool _savingPass = false;
+
   @override
   void initState() {
     super.initState();
@@ -35,7 +38,7 @@ class _EmailPasswordScreenState extends State<EmailPasswordScreen> {
     super.dispose();
   }
 
-  void _saveEmail() {
+  Future<void> _saveEmail() async {
     final newEmail = _emailController.text.trim();
     final pass = _emailPasswordController.text;
     if (!newEmail.contains('@') || !newEmail.contains('.')) {
@@ -46,12 +49,21 @@ class _EmailPasswordScreenState extends State<EmailPasswordScreen> {
       showKovaToast(context, 'Введите текущий пароль (от 6 символов)');
       return;
     }
-    MockStore.instance.updateEmail(newEmail);
-    _emailPasswordController.clear();
-    showKovaToast(context, 'Почта обновлена');
+
+    setState(() => _savingEmail = true);
+    try {
+      await MockStore.instance.updateEmailRemote(newEmail, pass);
+      if (!mounted) return;
+      _emailPasswordController.clear();
+      showKovaToast(context, 'Почта обновлена');
+    } catch (e) {
+      if (mounted) showKovaToast(context, '$e');
+    } finally {
+      if (mounted) setState(() => _savingEmail = false);
+    }
   }
 
-  void _savePassword() {
+  Future<void> _savePassword() async {
     final cur = _currentPassController.text;
     final next = _newPassController.text;
     final conf = _confirmPassController.text;
@@ -67,10 +79,20 @@ class _EmailPasswordScreenState extends State<EmailPasswordScreen> {
       showKovaToast(context, 'Пароли не совпадают');
       return;
     }
-    _currentPassController.clear();
-    _newPassController.clear();
-    _confirmPassController.clear();
-    showKovaToast(context, 'Пароль успешно изменён');
+
+    setState(() => _savingPass = true);
+    try {
+      await MockStore.instance.updatePasswordRemote(cur, next);
+      if (!mounted) return;
+      _currentPassController.clear();
+      _newPassController.clear();
+      _confirmPassController.clear();
+      showKovaToast(context, 'Пароль успешно изменён');
+    } catch (e) {
+      if (mounted) showKovaToast(context, '$e');
+    } finally {
+      if (mounted) setState(() => _savingPass = false);
+    }
   }
 
   @override
@@ -105,7 +127,6 @@ class _EmailPasswordScreenState extends State<EmailPasswordScreen> {
                     ],
                   ),
                 ),
-
                 Expanded(
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -133,9 +154,9 @@ class _EmailPasswordScreenState extends State<EmailPasswordScreen> {
                       const SizedBox(height: 12),
                       _PrimaryButton(
                         label: 'Обновить почту',
-                        onPressed: _saveEmail,
+                        loading: _savingEmail,
+                        onPressed: _savingEmail ? null : _saveEmail,
                       ),
-
                       const SizedBox(height: 28),
                       Text(
                         'Смена пароля',
@@ -166,7 +187,8 @@ class _EmailPasswordScreenState extends State<EmailPasswordScreen> {
                       const SizedBox(height: 12),
                       _PrimaryButton(
                         label: 'Изменить пароль',
-                        onPressed: _savePassword,
+                        loading: _savingPass,
+                        onPressed: _savingPass ? null : _savePassword,
                       ),
                     ],
                   ),
@@ -230,9 +252,14 @@ class _SecurityField extends StatelessWidget {
 
 class _PrimaryButton extends StatelessWidget {
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
+  final bool loading;
 
-  const _PrimaryButton({required this.label, required this.onPressed});
+  const _PrimaryButton({
+    required this.label,
+    required this.onPressed,
+    this.loading = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -249,13 +276,22 @@ class _PrimaryButton extends StatelessWidget {
           ),
         ),
         onPressed: onPressed,
-        child: Text(
-          label,
-          style: GoogleFonts.geologica(
-            fontSize: 14.5,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        child: loading
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              )
+            : Text(
+                label,
+                style: GoogleFonts.geologica(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
       ),
     );
   }

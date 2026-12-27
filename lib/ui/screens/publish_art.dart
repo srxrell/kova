@@ -8,7 +8,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:photo_manager/photo_manager.dart';
 
-/// Данные, которые отдаёт экран публикации при нажатии "Опубликовать"
 class PublishArtworkPayload {
   final Uint8List imageBytes;
   final String? title;
@@ -26,10 +25,6 @@ class PublishArtworkPayload {
     this.allowComments = true,
   });
 }
-
-// ============================================================================
-// ЭКРАН 1: ОГРОМНЫЙ КАСТОМНЫЙ IMAGE PICKER (ЧЁРНЫЙ ФОН + СКРУГЛЁННЫЕ КАРТОЧКИ)
-// ============================================================================
 
 class PublishGalleryPickerScreen extends StatefulWidget {
   final Future<void> Function(PublishArtworkPayload payload)? onPublish;
@@ -154,7 +149,7 @@ class _PublishGalleryPickerScreenState
             constraints: const BoxConstraints(maxWidth: 480),
             child: Column(
               children: [
-                // Верхняя панель: закрыть + заголовок + Далее
+
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   child: Row(
@@ -207,7 +202,7 @@ class _PublishGalleryPickerScreenState
                 else if (_permissionDenied)
                   Expanded(child: _buildPermissionDenied())
                 else ...[
-                    // Большое превью выбранного арта
+
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                       child: ClipRRect(
@@ -233,7 +228,6 @@ class _PublishGalleryPickerScreenState
                       ),
                     ),
 
-                    // Заголовок галереи
                     Padding(
                       padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
                       child: Row(
@@ -259,7 +253,6 @@ class _PublishGalleryPickerScreenState
                       ),
                     ),
 
-                    // Сетка скруглённых карточек из галереи
                     Expanded(
                       child: GridView.builder(
                         controller: _scrollController,
@@ -482,10 +475,6 @@ class _DarkCircleButton extends StatelessWidget {
   }
 }
 
-// ============================================================================
-// ЭКРАН 2: ПУБЛИКАЦИЯ (ЗАГОЛОВОК, ОПИСАНИЕ, ССЫЛКА, ТЕГИ, КОММЕНТАРИИ)
-// ============================================================================
-
 class PublishDetailsScreen extends StatefulWidget {
   final Uint8List imageBytes;
   final Future<void> Function(PublishArtworkPayload payload)? onPublish;
@@ -652,7 +641,7 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
             constraints: const BoxConstraints(maxWidth: 480),
             child: Column(
               children: [
-                // Шапка
+
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                   child: Row(
@@ -688,12 +677,11 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
                   ),
                 ),
 
-                // Форма
                 Expanded(
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
                     children: [
-                      // Превью арта
+
                       ClipRRect(
                         borderRadius: BorderRadius.circular(20),
                         child: AspectRatio(
@@ -816,7 +804,6 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
                       ],
                       const SizedBox(height: 20),
 
-                      // Тумблер комментариев
                       Container(
                         decoration: BoxDecoration(
                           color: const Color(0xFFF5F5F7),
@@ -850,7 +837,6 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
                   ),
                 ),
 
-                // Кнопка "Опубликовать"
                 Container(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
                   color: Colors.white,

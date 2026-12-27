@@ -191,7 +191,7 @@ class _AuthScreenState extends State<AuthScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Шапка с логотипом K. и заголовком
+
               Row(
                 children: [
                   Container(
@@ -229,7 +229,6 @@ class _AuthScreenState extends State<AuthScreen> {
 
               const Spacer(),
 
-              // Поля ввода с плавным появлением username при регистрации
               AnimatedSize(
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOutCubic,
@@ -265,7 +264,6 @@ class _AuthScreenState extends State<AuthScreen> {
 
               const Spacer(),
 
-              // Нижний блок переключения режима
               Text(
                 _isLogin ? 'Нет аккаунта?' : 'Уже есть аккаунт?',
                 style: GoogleFonts.geologica(

@@ -47,7 +47,7 @@ class _FeedScreenState extends State<FeedScreen> {
               constraints: const BoxConstraints(maxWidth: 480),
               child: Column(
                 children: [
-                  // Шапка: KOVA + уведомления + поиск
+
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                     child: Row(
@@ -83,7 +83,6 @@ class _FeedScreenState extends State<FeedScreen> {
                     ),
                   ),
 
-                  // Бесконечная сетка
                   Expanded(
                     child: RefreshIndicator(
                       color: const Color(0xFF7B61FF),

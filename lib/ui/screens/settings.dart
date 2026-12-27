@@ -21,7 +21,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _notifyFollows = true;
   bool _notifyComments = true;
   bool _hideNsfw = true;
-  int _themeModeIndex = 0; // 0: Светлая, 1: Тёмная, 2: Система
+  int _themeModeIndex = 0;
 
   void _clearCache() {
     PaintingBinding.instance.imageCache.clear();
@@ -119,10 +119,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(ctx);
-              showKovaToast(context, 'Аккаунт удалён');
-              _logoutToAuth();
+              try {
+                await MockStore.instance.deleteAccountRemote();
+                if (!mounted) return;
+                showKovaToast(context, 'Аккаунт удалён');
+                Navigator.of(context).pushAndRemoveUntil(
+                  kovaRoute(const AuthScreen()),
+                  (route) => false,
+                );
+              } catch (e) {
+                if (mounted) showKovaToast(context, '$e');
+              }
             },
             child: Text(
               'Удалить',
@@ -152,7 +161,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 constraints: const BoxConstraints(maxWidth: 480),
                 child: Column(
                   children: [
-                    // Шапка
+
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                       child: Row(
@@ -175,12 +184,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
 
-                    // Контент
                     Expanded(
                       child: ListView(
                         padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
                         children: [
-                          // Секция позиционирования профиля
+
                           const _SectionTitle(title: 'Позиция профиля'),
                           const SizedBox(height: 12),
                           _ProfileBannerPreview(
@@ -191,7 +199,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           const SizedBox(height: 14),
                           _BlackSegmentedControl<ProfileAvatarPosition>(
                             selected: store.avatarPosition,
-                            onChanged: store.setAvatarPosition,
+                            onChanged: (pos) {
+                              store.setAvatarPositionRemote(pos).catchError((_) {});
+                            },
                             items: const [
                               (ProfileAvatarPosition.left, 'Слева'),
                               (ProfileAvatarPosition.top, 'Сверху'),
@@ -322,7 +332,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
 
                           const SizedBox(height: 24),
-                          // Выход
+
                           SizedBox(
                             width: double.infinity,
                             height: 54,
@@ -373,7 +383,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
-/// Живое превью баннера профиля с поддержкой позиций Left / Top / Right
 class _ProfileBannerPreview extends StatelessWidget {
   final KovaUser user;
   final int artworksCount;

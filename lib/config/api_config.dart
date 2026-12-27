@@ -2,11 +2,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 class ApiConfig {
-  /// Когда задеплоишь бэкенд на Render — впиши сюда URL, например:
-  /// static const String customBaseUrl = 'https://kova-backend.onrender.com';
-  ///
-  /// Для теста на реальном телефоне по Wi-Fi впиши локальный IP ПК:
-  /// static const String customBaseUrl = 'http://192.168.100.10:8080';
+
   static const String customBaseUrl = 'https://kova-backend-3nk8.onrender.com';
 
   static String get baseUrl {

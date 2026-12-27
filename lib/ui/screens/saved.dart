@@ -48,7 +48,7 @@ class _SavedScreenState extends State<SavedScreen> {
               constraints: const BoxConstraints(maxWidth: 480),
               child: Column(
                 children: [
-                  // Шапка: СОХРАНЁННОЕ + уведомления + поиск
+
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                     child: Row(
@@ -84,7 +84,6 @@ class _SavedScreenState extends State<SavedScreen> {
                     ),
                   ),
 
-                  // Сетка сохранённых артов
                   Expanded(
                     child: items.isEmpty
                         ? _EmptySavedState()

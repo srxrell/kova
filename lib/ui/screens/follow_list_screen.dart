@@ -8,7 +8,7 @@ import 'package:kova_app/ui/widgets/kova_route.dart';
 
 class FollowListScreen extends StatefulWidget {
   final String userId;
-  final int initialTab; // 0: Подписчики, 1: Подписки
+  final int initialTab;
 
   const FollowListScreen({
     super.key,
@@ -23,11 +23,21 @@ class FollowListScreen extends StatefulWidget {
 class _FollowListScreenState extends State<FollowListScreen> {
   late int _selectedTab;
   final TextEditingController _filterController = TextEditingController();
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
     _selectedTab = widget.initialTab;
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      await MockStore.instance.fetchFollowList(widget.userId);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -63,7 +73,6 @@ class _FollowListScreenState extends State<FollowListScreen> {
                 constraints: const BoxConstraints(maxWidth: 480),
                 child: Column(
                   children: [
-                    // Шапка
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                       child: Row(
@@ -89,8 +98,6 @@ class _FollowListScreenState extends State<FollowListScreen> {
                         ],
                       ),
                     ),
-
-                    // Вкладки Подписчики / Подписки
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Container(
@@ -115,10 +122,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 12),
-
-                    // Фильтр
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: TextField(
@@ -152,137 +156,143 @@ class _FollowListScreenState extends State<FollowListScreen> {
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 12),
-
-                    // Список пользователей
                     Expanded(
-                      child: users.isEmpty
-                          ? Center(
-                              child: Text(
-                                'Список пуст',
-                                style: GoogleFonts.geologica(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF8E8E93),
-                                ),
+                      child: _isLoading
+                          ? const Center(
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Color(0xFF7B61FF),
                               ),
                             )
-                          : ListView.separated(
-                              padding:
-                                  const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                              itemCount: users.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(height: 10),
-                              itemBuilder: (context, index) {
-                                final u = users[index];
-                                final isMe = u.id == store.currentUser.id;
-                                return Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF5F5F7),
-                                    borderRadius: BorderRadius.circular(18),
+                          : users.isEmpty
+                              ? Center(
+                                  child: Text(
+                                    'Список пуст',
+                                    style: GoogleFonts.geologica(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF8E8E93),
+                                    ),
                                   ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: GestureDetector(
-                                          behavior: HitTestBehavior.opaque,
-                                          onTap: () {
-                                            Navigator.of(context).push(
-                                              kovaRoute(
-                                                ProfileView(
-                                                  userId: u.id,
-                                                  isOwnProfile: isMe,
-                                                ),
-                                              ),
-                                            );
-                                          },
-                                          child: Row(
-                                            children: [
-                                              KovaUserAvatar(
-                                                user: u,
-                                                radius: 22,
-                                              ),
-                                              const SizedBox(width: 12),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text(
-                                                      u.displayName,
-                                                      maxLines: 1,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                      style:
-                                                          GoogleFonts.geologica(
-                                                        fontSize: 14.5,
-                                                        fontWeight:
-                                                            FontWeight.w800,
-                                                        color: Colors.black,
-                                                      ),
-                                                    ),
-                                                    Text(
-                                                      '@${u.username}',
-                                                      maxLines: 1,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                      style:
-                                                          GoogleFonts.geologica(
-                                                        fontSize: 12.5,
-                                                        fontWeight:
-                                                            FontWeight.w500,
-                                                        color: const Color(
-                                                          0xFF8E8E93,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
+                                )
+                              : ListView.separated(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                                  itemCount: users.length,
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(height: 10),
+                                  itemBuilder: (context, index) {
+                                    final u = users[index];
+                                    final isMe = u.id == store.currentUser.id;
+                                    return Container(
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF5F5F7),
+                                        borderRadius: BorderRadius.circular(18),
                                       ),
-                                      if (!isMe) ...[
-                                        const SizedBox(width: 8),
-                                        ElevatedButton(
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: u.isFollowing
-                                                ? Colors.white
-                                                : Colors.black,
-                                            foregroundColor: u.isFollowing
-                                                ? Colors.black
-                                                : Colors.white,
-                                            elevation: 0,
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 14,
-                                              vertical: 10,
-                                            ),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: GestureDetector(
+                                              behavior: HitTestBehavior.opaque,
+                                              onTap: () {
+                                                Navigator.of(context).push(
+                                                  kovaRoute(
+                                                    ProfileView(
+                                                      userId: u.id,
+                                                      isOwnProfile: isMe,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                              child: Row(
+                                                children: [
+                                                  KovaUserAvatar(
+                                                    user: u,
+                                                    radius: 22,
+                                                  ),
+                                                  const SizedBox(width: 12),
+                                                  Expanded(
+                                                    child: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        Text(
+                                                          u.displayName,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: GoogleFonts
+                                                              .geologica(
+                                                            fontSize: 14.5,
+                                                            fontWeight:
+                                                                FontWeight.w800,
+                                                            color: Colors.black,
+                                                          ),
+                                                        ),
+                                                        Text(
+                                                          '@${u.username}',
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: GoogleFonts
+                                                              .geologica(
+                                                            fontSize: 12.5,
+                                                            fontWeight:
+                                                                FontWeight.w500,
+                                                            color: const Color(
+                                                              0xFF8E8E93,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
                                             ),
                                           ),
-                                          onPressed: () =>
-                                              store.toggleFollow(u.id),
-                                          child: Text(
-                                            u.isFollowing
-                                                ? 'Отписаться'
-                                                : 'Подписаться',
-                                            style: GoogleFonts.geologica(
-                                              fontSize: 12.5,
-                                              fontWeight: FontWeight.w700,
+                                          if (!isMe) ...[
+                                            const SizedBox(width: 8),
+                                            ElevatedButton(
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: u.isFollowing
+                                                    ? Colors.white
+                                                    : Colors.black,
+                                                foregroundColor: u.isFollowing
+                                                    ? Colors.black
+                                                    : Colors.white,
+                                                elevation: 0,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 14,
+                                                  vertical: 10,
+                                                ),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                ),
+                                              ),
+                                              onPressed: () =>
+                                                  store.toggleFollow(u.id),
+                                              child: Text(
+                                                u.isFollowing
+                                                    ? 'Отписаться'
+                                                    : 'Подписаться',
+                                                style: GoogleFonts.geologica(
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
                                             ),
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                );
-                              },
-                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                ),
                     ),
                   ],
                 ),

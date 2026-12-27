@@ -21,7 +21,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _bioController;
   late final TextEditingController _hexController;
 
-  late String _bannerType; // 'color' | 'image'
+  late String _bannerType;
   late String _bannerHex;
   Uint8List? _avatarBytes;
   bool _clearAvatar = false;
@@ -136,7 +136,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             constraints: const BoxConstraints(maxWidth: 480),
             child: Column(
               children: [
-                // Шапка
+
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                   child: Row(
@@ -163,7 +163,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
                     children: [
-                      // Превью баннера и аватарки
+
                       Stack(
                         clipBehavior: Clip.none,
                         children: [
@@ -273,7 +273,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
                       const SizedBox(height: 36),
 
-                      // Кнопки управления аватаркой
                       Row(
                         children: [
                           TextButton.icon(
@@ -346,7 +345,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       _FieldLabel('Баннер профиля'),
                       const SizedBox(height: 10),
 
-                      // Переключатель Цвет / Картинка
                       Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
@@ -378,7 +376,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       const SizedBox(height: 14),
 
                       if (_bannerType == 'color') ...[
-                        // Палитра готовых цветов
+
                         Wrap(
                           spacing: 10,
                           runSpacing: 10,

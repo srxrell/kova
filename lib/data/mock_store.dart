@@ -15,8 +15,8 @@ class KovaUser {
   String bio;
   String? avatarUrl;
   Uint8List? avatarBytes;
-  String bannerType; // 'color' | 'image'
-  String bannerBg; // HEX color or URL
+  String bannerType;
+  String bannerBg;
   Uint8List? bannerBytes;
   int followersCount;
   int followingCount;
@@ -45,6 +45,7 @@ class KovaComment {
   final String authorId;
   final String authorName;
   final String authorUsername;
+  final String? authorAvatarUrl;
   final String text;
   final String timeAgo;
 
@@ -53,8 +54,39 @@ class KovaComment {
     required this.authorId,
     required this.authorName,
     required this.authorUsername,
+    this.authorAvatarUrl,
     required this.text,
     required this.timeAgo,
+  });
+}
+
+class KovaNotificationItem {
+  final String id;
+  final String type;
+  final String actorId;
+  final String username;
+  final String displayName;
+  final String? avatarUrl;
+  final String artworkId;
+  final String artworkTitle;
+  final String? artworkUrl;
+  final String text;
+  final String timeAgo;
+  bool isUnread;
+
+  KovaNotificationItem({
+    required this.id,
+    required this.type,
+    required this.actorId,
+    required this.username,
+    required this.displayName,
+    this.avatarUrl,
+    this.artworkId = '',
+    this.artworkTitle = '',
+    this.artworkUrl,
+    required this.text,
+    required this.timeAgo,
+    required this.isUnread,
   });
 }
 
@@ -70,6 +102,7 @@ class KovaArtwork {
   final List<String> tags;
   final String? externalLink;
   int likesCount;
+  int commentsCount;
   bool isLiked;
   bool isSaved;
   final bool allowComments;
@@ -87,6 +120,7 @@ class KovaArtwork {
     this.tags = const [],
     this.externalLink,
     this.likesCount = 0,
+    this.commentsCount = 0,
     this.isLiked = false,
     this.isSaved = false,
     this.allowComments = true,
@@ -109,8 +143,8 @@ class MockStore extends ChangeNotifier {
   ProfileAvatarPosition avatarPosition = ProfileAvatarPosition.right;
   bool isLoadingFeed = false;
   bool isLoadingBookmarks = false;
+  bool isLoadingNotifications = false;
 
-  // Настройки приватности
   bool isPrivateAccount = false;
   bool allowCommentsByDefault = true;
   bool showInSearch = true;
@@ -126,6 +160,9 @@ class MockStore extends ChangeNotifier {
 
   final List<KovaUser> users = [];
   final List<KovaArtwork> artworks = [];
+  final List<KovaNotificationItem> notifications = [];
+  final Map<String, List<KovaUser>> _followersCache = {};
+  final Map<String, List<KovaUser>> _followingCache = {};
   final Set<String> _savedIds = {};
 
   final List<String> popularTags = const [
@@ -155,6 +192,40 @@ class MockStore extends ChangeNotifier {
     return '${ApiConfig.baseUrl}/$raw';
   }
 
+  ProfileAvatarPosition _parseAvatarPosition(String? raw) {
+    switch ((raw ?? '').toLowerCase()) {
+      case 'left':
+        return ProfileAvatarPosition.left;
+      case 'top':
+        return ProfileAvatarPosition.top;
+      default:
+        return ProfileAvatarPosition.right;
+    }
+  }
+
+  String _avatarPositionToString(ProfileAvatarPosition pos) {
+    switch (pos) {
+      case ProfileAvatarPosition.left:
+        return 'left';
+      case ProfileAvatarPosition.top:
+        return 'top';
+      case ProfileAvatarPosition.right:
+        return 'right';
+    }
+  }
+
+  String _formatTimeAgo(String? iso) {
+    if (iso == null || iso.isEmpty) return 'Недавно';
+    final dt = DateTime.tryParse(iso)?.toLocal();
+    if (dt == null) return 'Недавно';
+    final diff = DateTime.now().difference(dt);
+    if (diff.inMinutes < 1) return 'Только что';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} мин назад';
+    if (diff.inHours < 24) return '${diff.inHours} ч назад';
+    if (diff.inDays < 7) return '${diff.inDays} дн назад';
+    return '${dt.day.toString().padLeft(2, '0')}.${dt.month.toString().padLeft(2, '0')}';
+  }
+
   KovaUser _userFromJson(Map<String, dynamic> j) {
     final first = (j['firstname'] ?? '').toString().trim();
     final last = (j['lastname'] ?? '').toString().trim();
@@ -164,12 +235,14 @@ class MockStore extends ChangeNotifier {
       id: (j['id'] ?? '').toString(),
       displayName: full.isNotEmpty ? full : username,
       username: username,
+      bio: (j['bio'] ?? '').toString(),
       avatarUrl: _resolveImageUrl(j['avatar']?.toString()),
       bannerType: (j['banner_type'] ?? 'color').toString(),
       bannerBg: (j['bannerbg'] ?? '#8372F8').toString(),
       followersCount: (j['followers_count'] as num?)?.toInt() ?? 0,
       followingCount: (j['following_count'] as num?)?.toInt() ?? 0,
       artworksCount: (j['artworks_count'] as num?)?.toInt() ?? 0,
+      isFollowing: j['is_following'] == true,
     );
   }
 
@@ -185,26 +258,49 @@ class MockStore extends ChangeNotifier {
         .toString();
 
     final authorUsername = (j['username'] ?? '').toString();
+    final authorFirst = (j['firstname'] ?? '').toString().trim();
+    final authorLast = (j['lastname'] ?? '').toString().trim();
+    final authorFull =
+        [authorFirst, authorLast].where((s) => s.isNotEmpty).join(' ');
+
     if (authorId.isNotEmpty && authorUsername.isNotEmpty) {
       _upsertUser(
         KovaUser(
           id: authorId,
-          displayName: authorUsername,
+          displayName: authorFull.isNotEmpty ? authorFull : authorUsername,
           username: authorUsername,
           avatarUrl: _resolveImageUrl(j['avatar']?.toString()),
         ),
       );
     }
 
+    final rawTags = j['tags'];
+    final tags = rawTags is List
+        ? rawTags.map((e) => e.toString()).where((e) => e.isNotEmpty).toList()
+        : <String>[];
+
+    final isBookmarked = j['is_bookmarked'] == true || _savedIds.contains(id);
+    if (j['is_bookmarked'] == true) {
+      _savedIds.add(id);
+    }
+
+    final extLink = (j['external_link'] ?? '').toString();
+
     return KovaArtwork(
       id: id,
       title: (j['title'] ?? 'Без названия').toString(),
-      description: '',
+      description: (j['description'] ?? '').toString(),
       aspectRatio: ratio,
       placeholderColor: const Color(0xFFE5DCFF),
       imageUrl: _resolveImageUrl(j['image_url']?.toString()),
       authorId: authorId,
-      isSaved: _savedIds.contains(id),
+      tags: tags,
+      externalLink: extLink.isNotEmpty ? extLink : null,
+      likesCount: (j['likes_count'] as num?)?.toInt() ?? 0,
+      commentsCount: (j['comments_count'] as num?)?.toInt() ?? 0,
+      isLiked: j['is_liked'] == true,
+      isSaved: isBookmarked,
+      allowComments: j['allow_comments'] ?? true,
     );
   }
 
@@ -213,21 +309,28 @@ class MockStore extends ChangeNotifier {
     final idx = users.indexWhere((u) => u.id == user.id);
     if (idx >= 0) {
       final existing = users[idx];
-      existing.username = user.username.isNotEmpty ? user.username : existing.username;
+      if (user.username.isNotEmpty) existing.username = user.username;
       if (user.displayName.isNotEmpty) existing.displayName = user.displayName;
+      if (user.bio.isNotEmpty) existing.bio = user.bio;
       if (user.avatarUrl != null) existing.avatarUrl = user.avatarUrl;
-      if (user.followersCount > 0) existing.followersCount = user.followersCount;
-      if (user.followingCount > 0) existing.followingCount = user.followingCount;
-      if (user.artworksCount > 0) existing.artworksCount = user.artworksCount;
+      if (user.followersCount > 0 || existing.followersCount == 0) {
+        existing.followersCount = user.followersCount;
+      }
+      if (user.followingCount > 0 || existing.followingCount == 0) {
+        existing.followingCount = user.followingCount;
+      }
+      if (user.artworksCount > 0 || existing.artworksCount == 0) {
+        existing.artworksCount = user.artworksCount;
+      }
       existing.bannerType = user.bannerType;
       existing.bannerBg = user.bannerBg;
+      existing.isFollowing = user.isFollowing || existing.isFollowing;
     } else {
       users.add(user);
     }
   }
 
   Future<bool> tryRestoreSession() async {
-    // Удаляем старые незашифрованные ключи из SharedPreferences при миграции
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
     await prefs.remove(_userIdKey);
@@ -246,7 +349,11 @@ class MockStore extends ChangeNotifier {
     }
   }
 
-  Future<void> _saveSession(String token, String userId, String emailInput) async {
+  Future<void> _saveSession(
+    String token,
+    String userId,
+    String emailInput,
+  ) async {
     await _secureStorage.write(key: _tokenKey, value: token);
     await _secureStorage.write(key: _userIdKey, value: userId);
     await _secureStorage.write(key: _emailKey, value: emailInput);
@@ -263,7 +370,11 @@ class MockStore extends ChangeNotifier {
     await refreshAll();
   }
 
-  Future<void> register(String username, String emailInput, String password) async {
+  Future<void> register(
+    String username,
+    String emailInput,
+    String password,
+  ) async {
     final data = await _api.register(
       username: username,
       email: emailInput,
@@ -288,22 +399,32 @@ class MockStore extends ChangeNotifier {
     _savedIds.clear();
     artworks.clear();
     users.clear();
+    notifications.clear();
+    _followersCache.clear();
+    _followingCache.clear();
     notifyListeners();
   }
 
   Future<void> refreshAll() async {
+    await fetchMe();
     await Future.wait([
-      fetchMe(),
       fetchBookmarks(),
       fetchArtworks(),
+      fetchUserArtworks(currentUser.id),
     ]);
+  }
+
+  void _applyMeJson(Map<String, dynamic> data) {
+    final parsed = _userFromJson(data);
+    currentUser = parsed;
+    isPrivateAccount = data['isprivate'] == true;
+    avatarPosition = _parseAvatarPosition(data['avatar_position']?.toString());
   }
 
   Future<void> fetchMe() async {
     if (!_api.hasToken) return;
     final data = await _api.getMe();
-    currentUser = _userFromJson(data);
-    isPrivateAccount = data['isprivate'] == true;
+    _applyMeJson(data);
     notifyListeners();
   }
 
@@ -319,6 +440,12 @@ class MockStore extends ChangeNotifier {
       isLoadingFeed = false;
       notifyListeners();
     }
+  }
+
+  Future<void> fetchUserArtworks(String userId) async {
+    final list = await _api.getUserArtworks(userId);
+    _mergeUserArtworks(userId, list);
+    notifyListeners();
   }
 
   Future<void> fetchBookmarks() async {
@@ -347,15 +474,19 @@ class MockStore extends ChangeNotifier {
   }
 
   Future<void> fetchUserProfile(String userId) async {
-    if (userId == currentUser.id) {
+    if (userId == currentUser.id || userId == 'me') {
       await fetchMe();
-      final list = await _api.getUserArtworks(userId);
-      _mergeUserArtworks(userId, list);
+      await fetchUserArtworks(currentUser.id);
       return;
     }
     final data = await _api.getUserProfile(userId);
     final user = _userFromJson(data);
-    _upsertUser(user);
+    final idx = users.indexWhere((u) => u.id == user.id);
+    if (idx >= 0) {
+      users[idx] = user;
+    } else {
+      users.add(user);
+    }
     final list = await _api.getUserArtworks(userId);
     _mergeUserArtworks(userId, list);
     notifyListeners();
@@ -367,6 +498,8 @@ class MockStore extends ChangeNotifier {
       final idx = artworks.indexWhere((a) => a.id == art.id);
       if (idx == -1) {
         artworks.add(art);
+      } else {
+        artworks[idx] = art;
       }
     }
   }
@@ -375,11 +508,42 @@ class MockStore extends ChangeNotifier {
     final q = query.trim();
     if (q.isEmpty) return artworks;
     final list = await _api.searchArtworks(q);
-    return list.map((j) => _artworkFromJson(j)).toList();
+    final mapped = list.map((j) => _artworkFromJson(j)).toList();
+    for (final art in mapped) {
+      if (!artworks.any((a) => a.id == art.id)) {
+        artworks.add(art);
+      }
+    }
+    return mapped;
+  }
+
+  Future<List<KovaUser>> searchUsersRemote(String query) async {
+    final list = await _api.searchUsers(query.trim());
+    final mapped = list.map((j) => _userFromJson(j)).toList();
+    for (final u in mapped) {
+      _upsertUser(u);
+    }
+    return mapped;
+  }
+
+  Future<void> fetchFollowList(String userId) async {
+    final targetId = userId == 'me' ? currentUser.id : userId;
+    final results = await Future.wait([
+      _api.getFollowers(targetId),
+      _api.getFollowing(targetId),
+    ]);
+    final followers = results[0].map((j) => _userFromJson(j)).toList();
+    final following = results[1].map((j) => _userFromJson(j)).toList();
+    _followersCache[targetId] = followers;
+    _followingCache[targetId] = following;
+    for (final u in [...followers, ...following]) {
+      _upsertUser(u);
+    }
+    notifyListeners();
   }
 
   KovaUser getUserById(String id) {
-    if (id == currentUser.id) return currentUser;
+    if (id == currentUser.id || id == 'me') return currentUser;
     return users.firstWhere(
       (u) => u.id == id,
       orElse: () => KovaUser(
@@ -401,20 +565,42 @@ class MockStore extends ChangeNotifier {
   List<KovaArtwork> get savedArtworks =>
       artworks.where((a) => a.isSaved).toList();
 
-  List<KovaArtwork> artworksByAuthor(String userId) =>
-      artworks.where((a) => a.authorId == userId).toList();
+  List<KovaArtwork> artworksByAuthor(String userId) {
+    final targetId = userId == 'me' ? currentUser.id : userId;
+    return artworks.where((a) => a.authorId == targetId).toList();
+  }
 
-  List<KovaUser> followersOf(String userId) =>
-      users.where((u) => u.id != userId).toList();
+  List<KovaUser> followersOf(String userId) {
+    final targetId = userId == 'me' ? currentUser.id : userId;
+    return _followersCache[targetId] ?? [];
+  }
 
-  List<KovaUser> followingOf(String userId) =>
-      users.where((u) => u.isFollowing).toList();
+  List<KovaUser> followingOf(String userId) {
+    final targetId = userId == 'me' ? currentUser.id : userId;
+    return _followingCache[targetId] ?? [];
+  }
 
-  void toggleLike(String artworkId) {
+  Future<void> toggleLike(String artworkId) async {
     final art = artworks.firstWhere((a) => a.id == artworkId);
-    art.isLiked = !art.isLiked;
+    final prevLiked = art.isLiked;
+    final prevCount = art.likesCount;
+
+    art.isLiked = !prevLiked;
     art.likesCount += art.isLiked ? 1 : -1;
+    if (art.likesCount < 0) art.likesCount = 0;
     notifyListeners();
+
+    try {
+      final res = await _api.toggleLike(artworkId);
+      art.isLiked = res['liked'] == true;
+      art.likesCount = (res['likes_count'] as num?)?.toInt() ?? art.likesCount;
+      notifyListeners();
+    } catch (_) {
+      art.isLiked = prevLiked;
+      art.likesCount = prevCount;
+      notifyListeners();
+      rethrow;
+    }
   }
 
   Future<void> toggleSave(String artworkId) async {
@@ -455,7 +641,9 @@ class MockStore extends ChangeNotifier {
     final prev = user.isFollowing;
     user.isFollowing = !prev;
     user.followersCount += user.isFollowing ? 1 : -1;
+    if (user.followersCount < 0) user.followersCount = 0;
     currentUser.followingCount += user.isFollowing ? 1 : -1;
+    if (currentUser.followingCount < 0) currentUser.followingCount = 0;
     notifyListeners();
 
     try {
@@ -473,28 +661,73 @@ class MockStore extends ChangeNotifier {
     }
   }
 
-  void addComment(String artworkId, String text) {
+  Future<void> fetchComments(String artworkId) async {
+    final art = artworks.firstWhere((a) => a.id == artworkId);
+    final list = await _api.getComments(artworkId);
+    art.comments
+      ..clear()
+      ..addAll(list.map((c) {
+        final fn = (c['firstname'] ?? '').toString().trim();
+        final ln = (c['lastname'] ?? '').toString().trim();
+        final uname = (c['username'] ?? '').toString();
+        final full = [fn, ln].where((s) => s.isNotEmpty).join(' ');
+        return KovaComment(
+          id: (c['id'] ?? '').toString(),
+          authorId: (c['user_id'] ?? '').toString(),
+          authorName: full.isNotEmpty ? full : uname,
+          authorUsername: uname,
+          authorAvatarUrl: _resolveImageUrl(c['avatar']?.toString()),
+          text: (c['text'] ?? '').toString(),
+          timeAgo: _formatTimeAgo(c['created_at']?.toString()),
+        );
+      }));
+    art.commentsCount = art.comments.length;
+    notifyListeners();
+  }
+
+  Future<void> addCommentRemote(String artworkId, String text) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
     final art = artworks.firstWhere((a) => a.id == artworkId);
     if (!art.allowComments) return;
+
+    final c = await _api.addComment(artworkId, trimmed);
+    final fn = (c['firstname'] ?? '').toString().trim();
+    final ln = (c['lastname'] ?? '').toString().trim();
+    final uname = (c['username'] ?? currentUser.username).toString();
+    final full = [fn, ln].where((s) => s.isNotEmpty).join(' ');
+
     art.comments.insert(
       0,
       KovaComment(
-        id: 'c_${DateTime.now().millisecondsSinceEpoch}',
-        authorId: currentUser.id,
-        authorName: currentUser.displayName,
-        authorUsername: currentUser.username,
-        text: trimmed,
+        id: (c['id'] ?? '').toString(),
+        authorId: (c['user_id'] ?? currentUser.id).toString(),
+        authorName: full.isNotEmpty ? full : uname,
+        authorUsername: uname,
+        authorAvatarUrl: _resolveImageUrl(c['avatar']?.toString()),
+        text: (c['text'] ?? trimmed).toString(),
         timeAgo: 'Только что',
       ),
     );
+    art.commentsCount = art.comments.length;
     notifyListeners();
   }
 
-  void setAvatarPosition(ProfileAvatarPosition pos) {
+  Future<void> setAvatarPositionRemote(ProfileAvatarPosition pos) async {
+    final prev = avatarPosition;
     avatarPosition = pos;
     notifyListeners();
+    try {
+      final updated = await _api.updateMe(
+        avatarPosition: _avatarPositionToString(pos),
+      );
+      _applyMeJson(updated);
+      notifyListeners();
+    } catch (_) {
+      avatarPosition = prev;
+      notifyListeners();
+      rethrow;
+    }
   }
 
   Future<void> updateProfileRemote({
@@ -511,16 +744,16 @@ class MockStore extends ChangeNotifier {
     final parts = displayName.trim().split(RegExp(r'\s+'));
     final firstName = parts.isNotEmpty ? parts.first : '';
     final lastName = parts.length > 1 ? parts.sublist(1).join(' ') : '';
+    final cleanUsername = username.trim().replaceAll('@', '');
 
-    await _api.updateMe(firstName: firstName, lastName: lastName);
-
-    if (avatarBytes != null && !clearAvatar) {
-      final avatarUrl = await _api.uploadAvatar(avatarBytes);
-      currentUser.avatarUrl = _resolveImageUrl(avatarUrl);
-      currentUser.avatarBytes = avatarBytes;
-    } else if (clearAvatar) {
+    if (clearAvatar) {
+      await _api.deleteAvatar();
       currentUser.avatarBytes = null;
       currentUser.avatarUrl = null;
+    } else if (avatarBytes != null) {
+      final avatarUrl = await _api.uploadAvatar(avatarBytes);
+      currentUser.avatarUrl = _resolveImageUrl(avatarUrl);
+      currentUser.avatarBytes = null;
     }
 
     if (bannerType == 'image' && bannerBytes != null && !clearBannerBytes) {
@@ -528,7 +761,7 @@ class MockStore extends ChangeNotifier {
       currentUser.bannerType = 'image';
       currentUser.bannerBg =
           _resolveImageUrl(res['bannerbg']?.toString()) ?? bannerBg;
-      currentUser.bannerBytes = bannerBytes;
+      currentUser.bannerBytes = null;
     } else if (bannerType == 'color') {
       final res = await _api.updateBannerColor(bannerBg);
       currentUser.bannerType = 'color';
@@ -536,15 +769,36 @@ class MockStore extends ChangeNotifier {
       currentUser.bannerBytes = null;
     }
 
-    currentUser.displayName = displayName.trim();
-    currentUser.username = username.trim().replaceAll('@', '');
-    currentUser.bio = bio.trim();
+    final updated = await _api.updateMe(
+      username: cleanUsername,
+      firstName: firstName,
+      lastName: lastName,
+      bio: bio.trim(),
+    );
+    _applyMeJson(updated);
     notifyListeners();
   }
 
-  void updateEmail(String newEmail) {
-    email = newEmail.trim();
+  Future<void> updateEmailRemote(String newEmail, String password) async {
+    await _api.updateEmail(email: newEmail.trim(), password: password);
+    email = newEmail.trim().toLowerCase();
+    await _secureStorage.write(key: _emailKey, value: email);
     notifyListeners();
+  }
+
+  Future<void> updatePasswordRemote(
+    String currentPassword,
+    String newPassword,
+  ) async {
+    await _api.updatePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    );
+  }
+
+  Future<void> deleteAccountRemote() async {
+    await _api.deleteMe();
+    await logout();
   }
 
   Future<void> publishArtworkRemote(PublishArtworkPayload payload) async {
@@ -553,8 +807,16 @@ class MockStore extends ChangeNotifier {
         : 'Без названия';
     final created = await _api.publishArtwork(
       title: title,
+      description: payload.description,
+      externalLink: payload.link,
+      tags: payload.tags,
+      allowComments: payload.allowComments,
       imageBytes: payload.imageBytes,
     );
+    created['author_id'] = currentUser.id;
+    created['username'] = currentUser.username;
+    created['firstname'] = currentUser.displayName;
+    created['avatar'] = currentUser.avatarUrl ?? '';
     final art = _artworkFromJson(created, fallbackAuthorId: currentUser.id);
     artworks.insert(0, art);
     currentUser.artworksCount += 1;
@@ -580,7 +842,8 @@ class MockStore extends ChangeNotifier {
     if (privateAccount != null) {
       isPrivateAccount = privateAccount;
       notifyListeners();
-      await _api.updateMe(isPrivate: privateAccount);
+      final updated = await _api.updateMe(isPrivate: privateAccount);
+      _applyMeJson(updated);
     }
     if (commentsDefault != null) allowCommentsByDefault = commentsDefault;
     if (inSearch != null) showInSearch = inSearch;
@@ -588,5 +851,60 @@ class MockStore extends ChangeNotifier {
       allowMessagesFromStrangers = messagesFromStrangers;
     }
     notifyListeners();
+  }
+
+  Future<void> fetchNotifications() async {
+    if (!_api.hasToken) return;
+    isLoadingNotifications = true;
+    notifyListeners();
+    try {
+      final list = await _api.getNotifications();
+      notifications
+        ..clear()
+        ..addAll(list.map((n) {
+          final fn = (n['firstname'] ?? '').toString().trim();
+          final ln = (n['lastname'] ?? '').toString().trim();
+          final uname = (n['username'] ?? '').toString();
+          final full = [fn, ln].where((s) => s.isNotEmpty).join(' ');
+          return KovaNotificationItem(
+            id: (n['id'] ?? '').toString(),
+            type: (n['type'] ?? 'like').toString(),
+            actorId: (n['actor_id'] ?? '').toString(),
+            username: uname,
+            displayName: full.isNotEmpty ? full : uname,
+            avatarUrl: _resolveImageUrl(n['avatar']?.toString()),
+            artworkId: (n['artwork_id'] ?? '').toString(),
+            artworkTitle: (n['artwork_title'] ?? '').toString(),
+            artworkUrl: _resolveImageUrl(n['artwork_url']?.toString()),
+            text: (n['text'] ?? '').toString(),
+            timeAgo: _formatTimeAgo(n['created_at']?.toString()),
+            isUnread: n['is_read'] != true,
+          );
+        }));
+    } finally {
+      isLoadingNotifications = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    for (final n in notifications) {
+      n.isUnread = false;
+    }
+    notifyListeners();
+    try {
+      await _api.markAllNotificationsRead();
+    } catch (_) {}
+  }
+
+  Future<void> markNotificationRead(String id) async {
+    final idx = notifications.indexWhere((n) => n.id == id);
+    if (idx >= 0) {
+      notifications[idx].isUnread = false;
+      notifyListeners();
+    }
+    try {
+      await _api.markNotificationRead(id);
+    } catch (_) {}
   }
 }

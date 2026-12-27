@@ -20,18 +20,17 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   late final TextEditingController _searchController;
-  int _selectedTab = 0; // 0: Арты, 1: Авторы
+  int _selectedTab = 0;
   Timer? _debounce;
   List<KovaArtwork>? _remoteArts;
+  List<KovaUser>? _remoteUsers;
   bool _isSearching = false;
 
   @override
   void initState() {
     super.initState();
     _searchController = TextEditingController(text: widget.initialQuery ?? '');
-    if (_query.isNotEmpty) {
-      _runSearch();
-    }
+    _runSearch();
   }
 
   @override
@@ -46,25 +45,21 @@ class _SearchScreenState extends State<SearchScreen> {
   void _onQueryChanged() {
     setState(() {});
     _debounce?.cancel();
-    if (_query.isEmpty) {
-      setState(() {
-        _remoteArts = null;
-        _isSearching = false;
-      });
-      return;
-    }
     _debounce = Timer(const Duration(milliseconds: 300), _runSearch);
   }
 
   Future<void> _runSearch() async {
     final q = _searchController.text.trim();
-    if (q.isEmpty) return;
     setState(() => _isSearching = true);
     try {
-      final res = await MockStore.instance.searchArtworksRemote(q);
+      final results = await Future.wait([
+        MockStore.instance.searchArtworksRemote(q),
+        MockStore.instance.searchUsersRemote(q),
+      ]);
       if (!mounted) return;
       setState(() {
-        _remoteArts = res;
+        _remoteArts = results[0] as List<KovaArtwork>;
+        _remoteUsers = results[1] as List<KovaUser>;
         _isSearching = false;
       });
     } catch (_) {
@@ -103,12 +98,9 @@ class _SearchScreenState extends State<SearchScreen> {
                       author.username.toLowerCase().contains(q);
                 }).toList());
 
-        final filteredUsers = store.users.where((user) {
-          if (q.isEmpty) return true;
-          return user.displayName.toLowerCase().contains(q) ||
-              user.username.toLowerCase().contains(q) ||
-              user.bio.toLowerCase().contains(q);
-        }).toList();
+        final filteredUsers = (_remoteUsers ?? store.users)
+            .where((u) => u.id != store.currentUser.id)
+            .toList();
 
         return Scaffold(
           backgroundColor: Colors.white,
@@ -120,7 +112,6 @@ class _SearchScreenState extends State<SearchScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Шапка со строкой поиска
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
                       child: Row(
@@ -161,7 +152,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                         ),
                                         onPressed: () {
                                           _searchController.clear();
-                                          setState(() {});
+                                          _onQueryChanged();
                                         },
                                       )
                                     : null,
@@ -181,8 +172,6 @@ class _SearchScreenState extends State<SearchScreen> {
                         ],
                       ),
                     ),
-
-                    // Популярные теги / категории
                     SizedBox(
                       height: 38,
                       child: ListView.separated(
@@ -197,7 +186,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             onTap: () {
                               if (active) {
                                 _searchController.clear();
-                                setState(() {});
+                                _onQueryChanged();
                               } else {
                                 _selectTag(tag);
                               }
@@ -229,10 +218,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         },
                       ),
                     ),
-
                     const SizedBox(height: 12),
-
-                    // Вкладки Арты / Авторы
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Container(
@@ -257,10 +243,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 12),
-
-                    // Результаты
                     Expanded(
                       child: _isSearching
                           ? const Center(
@@ -285,7 +268,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _buildArtResults(List<KovaArtwork> arts) {
     if (arts.isEmpty) {
-      return _EmptySearchState(
+      return const _EmptySearchState(
         icon: Iconsax.gallery_slash_copy,
         title: 'Арты не найдены',
         subtitle: 'Попробуйте другой запрос или выберите тег выше',
@@ -321,7 +304,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _buildAuthorResults(List<KovaUser> users) {
     if (users.isEmpty) {
-      return _EmptySearchState(
+      return const _EmptySearchState(
         icon: Iconsax.user_search_copy,
         title: 'Авторы не найдены',
         subtitle: 'Проверьте имя или @username пользователя',

@@ -23,6 +23,13 @@ class ArtworkDetailScreen extends StatefulWidget {
 class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
   final TextEditingController _commentController = TextEditingController();
   final FocusNode _commentFocus = FocusNode();
+  bool _sendingComment = false;
+
+  @override
+  void initState() {
+    super.initState();
+    MockStore.instance.fetchComments(widget.artworkId).catchError((_) {});
+  }
 
   @override
   void dispose() {
@@ -103,12 +110,19 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
     showKovaToast(context, 'Ссылка на арт скопирована');
   }
 
-  void _submitComment(KovaArtwork art) {
+  Future<void> _submitComment(KovaArtwork art) async {
     final text = _commentController.text.trim();
-    if (text.isEmpty) return;
-    MockStore.instance.addComment(art.id, text);
-    _commentController.clear();
-    _commentFocus.unfocus();
+    if (text.isEmpty || _sendingComment) return;
+    setState(() => _sendingComment = true);
+    try {
+      await MockStore.instance.addCommentRemote(art.id, text);
+      _commentController.clear();
+      _commentFocus.unfocus();
+    } catch (e) {
+      if (mounted) showKovaToast(context, 'Не удалось отправить: $e');
+    } finally {
+      if (mounted) setState(() => _sendingComment = false);
+    }
   }
 
   @override
@@ -132,7 +146,6 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                 constraints: const BoxConstraints(maxWidth: 480),
                 child: Column(
                   children: [
-                    // Шапка
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
                       child: Row(
@@ -162,13 +175,10 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                         ],
                       ),
                     ),
-
-                    // Основной контент
                     Expanded(
                       child: ListView(
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                         children: [
-                          // Картинка с InteractiveViewer для зума
                           GestureDetector(
                             onDoubleTap: () => _openFullscreenViewer(art),
                             child: ClipRRect(
@@ -191,38 +201,42 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                             )
                                           : Container(
                                               color: art.placeholderColor,
-                                          child: Center(
-                                            child: Column(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(
-                                                  Iconsax.gallery_copy,
-                                                  size: 44,
-                                                  color: Colors.black
-                                                      .withValues(alpha: 0.16),
+                                              child: Center(
+                                                child: Column(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Icon(
+                                                      Iconsax.gallery_copy,
+                                                      size: 44,
+                                                      color: Colors.black
+                                                          .withValues(
+                                                        alpha: 0.16,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 8),
+                                                    Text(
+                                                      'Щипок для зума',
+                                                      style:
+                                                          GoogleFonts.geologica(
+                                                        fontSize: 12,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: Colors.black
+                                                            .withValues(
+                                                          alpha: 0.3,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
                                                 ),
-                                                const SizedBox(height: 8),
-                                                Text(
-                                                  'Щипок для зума',
-                                                  style: GoogleFonts.geologica(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: Colors.black
-                                                        .withValues(alpha: 0.3),
-                                                  ),
-                                                ),
-                                              ],
+                                              ),
                                             ),
-                                          ),
-                                        ),
                                 ),
                               ),
                             ),
                           ),
-
                           const SizedBox(height: 14),
-
-                          // Панель действий: лайк, сохранить, поделиться
                           Row(
                             children: [
                               _ActionPillButton(
@@ -232,7 +246,18 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                 label: '${art.likesCount}',
                                 isActive: art.isLiked,
                                 activeColor: const Color(0xFFFF3B5C),
-                                onTap: () => store.toggleLike(art.id),
+                                onTap: () async {
+                                  try {
+                                    await store.toggleLike(art.id);
+                                  } catch (_) {
+                                    if (context.mounted) {
+                                      showKovaToast(
+                                        context,
+                                        'Не удалось поставить лайк',
+                                      );
+                                    }
+                                  }
+                                },
                               ),
                               const SizedBox(width: 8),
                               _ActionPillButton(
@@ -242,14 +267,25 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                 label: art.isSaved ? 'Сохранено' : 'Сохранить',
                                 isActive: art.isSaved,
                                 activeColor: const Color(0xFF7B61FF),
-                                onTap: () {
-                                  store.toggleSave(art.id);
-                                  showKovaToast(
-                                    context,
-                                    art.isSaved
-                                        ? 'Добавлено в сохранённое'
-                                        : 'Удалено из сохранённого',
-                                  );
+                                onTap: () async {
+                                  try {
+                                    await store.toggleSave(art.id);
+                                    if (context.mounted) {
+                                      showKovaToast(
+                                        context,
+                                        art.isSaved
+                                            ? 'Добавлено в сохранённое'
+                                            : 'Удалено из сохранённого',
+                                      );
+                                    }
+                                  } catch (_) {
+                                    if (context.mounted) {
+                                      showKovaToast(
+                                        context,
+                                        'Ошибка сохранения',
+                                      );
+                                    }
+                                  }
                                 },
                               ),
                               const Spacer(),
@@ -260,10 +296,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                               ),
                             ],
                           ),
-
                           const SizedBox(height: 16),
-
-                          // Автор + кнопка Подписаться
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
@@ -351,10 +384,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                               ],
                             ),
                           ),
-
                           const SizedBox(height: 16),
-
-                          // Название и описание
                           Text(
                             art.title,
                             style: GoogleFonts.geologica(
@@ -376,7 +406,6 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                               ),
                             ),
                           ],
-
                           if (art.externalLink != null &&
                               art.externalLink!.isNotEmpty) ...[
                             const SizedBox(height: 10),
@@ -411,8 +440,6 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                               ),
                             ),
                           ],
-
-                          // Кликабельные теги
                           if (art.tags.isNotEmpty) ...[
                             const SizedBox(height: 14),
                             Wrap(
@@ -449,10 +476,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                               }).toList(),
                             ),
                           ],
-
                           const SizedBox(height: 22),
-
-                          // Блок комментариев
                           Row(
                             children: [
                               Text(
@@ -486,7 +510,6 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                             ],
                           ),
                           const SizedBox(height: 12),
-
                           if (!art.allowComments)
                             Container(
                               padding: const EdgeInsets.all(14),
@@ -533,7 +556,12 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                             )
                           else
                             ...art.comments.map((c) {
-                              final cAuthor = store.getUserById(c.authorId);
+                              final cAuthor = KovaUser(
+                                id: c.authorId,
+                                displayName: c.authorName,
+                                username: c.authorUsername,
+                                avatarUrl: c.authorAvatarUrl,
+                              );
                               return Padding(
                                 padding: const EdgeInsets.only(bottom: 10),
                                 child: Container(
@@ -603,8 +631,6 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                         ],
                       ),
                     ),
-
-                    // Поле ввода комментария
                     if (art.allowComments)
                       Container(
                         padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
@@ -653,15 +679,25 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                               shape: const CircleBorder(),
                               child: InkWell(
                                 customBorder: const CircleBorder(),
-                                onTap: () => _submitComment(art),
-                                child: const SizedBox(
+                                onTap: _sendingComment
+                                    ? null
+                                    : () => _submitComment(art),
+                                child: SizedBox(
                                   width: 44,
                                   height: 44,
-                                  child: Icon(
-                                    Iconsax.send_2_copy,
-                                    size: 19,
-                                    color: Colors.white,
-                                  ),
+                                  child: _sendingComment
+                                      ? const Padding(
+                                          padding: EdgeInsets.all(12),
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Iconsax.send_2_copy,
+                                          size: 19,
+                                          color: Colors.white,
+                                        ),
                                 ),
                               ),
                             ),
@@ -751,22 +787,22 @@ class _FullscreenImageViewer extends StatelessWidget {
                     : (art.imageUrl != null && art.imageUrl!.isNotEmpty)
                         ? Image.network(art.imageUrl!, fit: BoxFit.contain)
                         : AspectRatio(
-                        aspectRatio: art.aspectRatio,
-                        child: Container(
-                          margin: const EdgeInsets.all(20),
-                          decoration: BoxDecoration(
-                            color: art.placeholderColor,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: const Center(
-                            child: Icon(
-                              Iconsax.gallery_copy,
-                              size: 64,
-                              color: Colors.black26,
+                            aspectRatio: art.aspectRatio,
+                            child: Container(
+                              margin: const EdgeInsets.all(20),
+                              decoration: BoxDecoration(
+                                color: art.placeholderColor,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Center(
+                                child: Icon(
+                                  Iconsax.gallery_copy,
+                                  size: 64,
+                                  color: Colors.black26,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
               ),
             ),
             Positioned(
