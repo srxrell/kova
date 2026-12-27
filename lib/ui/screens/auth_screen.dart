@@ -3,8 +3,10 @@ import 'package:delightful_toast/toast/components/toast_card.dart';
 import 'package:delightful_toast/toast/utils/enums.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:kova_app/ui/screens/homepage.dart';
+import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/ui/screens/main_shell.dart';
 import 'package:kova_app/ui/widgets/kova_glow_background.dart';
+import 'package:kova_app/ui/widgets/kova_route.dart';
 
 class AuthScreen extends StatefulWidget {
   final Future<void> Function(String email, String password)? onLogin;
@@ -83,15 +85,26 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() => _isLoading = true);
     try {
       if (_isLogin) {
-        await widget.onLogin?.call(email, password);
+        if (widget.onLogin != null) {
+          await widget.onLogin!(email, password);
+        } else {
+          await MockStore.instance.login(email, password);
+        }
       } else {
-        await widget.onRegister?.call(username, email, password);
+        if (widget.onRegister != null) {
+          await widget.onRegister!(username, email, password);
+        } else {
+          await MockStore.instance.register(username, email, password);
+        }
       }
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(kovaRoute(const MainShell()));
+    } catch (e) {
+      if (!mounted) return;
+      _showToast(e.toString());
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
-
-    Navigator.of(context).push(MaterialPageRoute(builder: (context) => FeedScreen()));
   }
 
   Widget _buildInput({
@@ -103,6 +116,8 @@ class _AuthScreenState extends State<AuthScreen> {
     return TextField(
       controller: controller,
       obscureText: obscure,
+      enableSuggestions: !obscure,
+      autocorrect: false,
       keyboardType: keyboardType,
       style: GoogleFonts.geologica(
         fontSize: 20,

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/ui/screens/artwork_detail_screen.dart';
+import 'package:kova_app/ui/screens/profile_view.dart';
+import 'package:kova_app/ui/widgets/kova_route.dart';
 
 enum NotificationType { like, follow, save, comment }
 
@@ -59,6 +63,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         item.isUnread = false;
       }
     });
+  }
+
+  void _openNotification(_MockNotification item) {
+    setState(() => item.isUnread = false);
+    if (item.type == NotificationType.follow) {
+      final user = MockStore.instance.getUserByUsername(item.username);
+      Navigator.of(context).push(
+        kovaRoute(ProfileView(userId: user.id, isOwnProfile: false)),
+      );
+    } else {
+      final art = MockStore.instance.artworks.first;
+      Navigator.of(context).push(
+        kovaRoute(ArtworkDetailScreen(artworkId: art.id)),
+      );
+    }
   }
 
   Future<void> _refresh() async {
@@ -124,9 +143,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           ...newItems.map(
                                 (item) => _NotificationTile(
                               item: item,
-                              onTap: () {
-                                setState(() => item.isUnread = false);
-                              },
+                              onTap: () => _openNotification(item),
                             ),
                           ),
                           const SizedBox(height: 18),
@@ -137,7 +154,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           ...earlierItems.map(
                                 (item) => _NotificationTile(
                               item: item,
-                              onTap: () {},
+                              onTap: () => _openNotification(item),
                             ),
                           ),
                         ],

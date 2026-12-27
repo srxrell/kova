@@ -1,0 +1,787 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/ui/screens/profile_view.dart';
+import 'package:kova_app/ui/screens/search_screen.dart';
+import 'package:kova_app/ui/widgets/kova_common.dart';
+import 'package:kova_app/ui/widgets/kova_route.dart';
+
+class ArtworkDetailScreen extends StatefulWidget {
+  final String artworkId;
+
+  const ArtworkDetailScreen({
+    super.key,
+    required this.artworkId,
+  });
+
+  @override
+  State<ArtworkDetailScreen> createState() => _ArtworkDetailScreenState();
+}
+
+class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
+  final TextEditingController _commentController = TextEditingController();
+  final FocusNode _commentFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    _commentFocus.dispose();
+    super.dispose();
+  }
+
+  void _openFullscreenViewer(KovaArtwork art) {
+    Navigator.of(context).push(
+      PageRouteBuilder(
+        opaque: false,
+        barrierColor: Colors.black,
+        pageBuilder: (_, _, _) => _FullscreenImageViewer(art: art),
+      ),
+    );
+  }
+
+  void _openAuthorProfile(KovaUser author) {
+    final isOwn = author.id == MockStore.instance.currentUser.id;
+    Navigator.of(context).push(
+      kovaRoute(
+        ProfileView(
+          userId: author.id,
+          isOwnProfile: isOwn,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete(KovaArtwork art) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text(
+          'Удалить арт?',
+          style: GoogleFonts.geologica(fontWeight: FontWeight.w800),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              'Отмена',
+              style: GoogleFonts.geologica(color: const Color(0xFF8E8E93)),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFFF3B30),
+              foregroundColor: Colors.white,
+              elevation: 0,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              'Удалить',
+              style: GoogleFonts.geologica(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await MockStore.instance.deleteArtworkRemote(art.id);
+      if (!mounted) return;
+      showKovaToast(context, 'Арт удалён');
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) showKovaToast(context, 'Не удалось удалить: $e');
+    }
+  }
+
+  void _shareArtwork(KovaArtwork art) {
+    final link = 'https://kova.art/artwork/${art.id}';
+    Clipboard.setData(ClipboardData(text: link));
+    showKovaToast(context, 'Ссылка на арт скопирована');
+  }
+
+  void _submitComment(KovaArtwork art) {
+    final text = _commentController.text.trim();
+    if (text.isEmpty) return;
+    MockStore.instance.addComment(art.id, text);
+    _commentController.clear();
+    _commentFocus.unfocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: MockStore.instance,
+      builder: (context, _) {
+        final store = MockStore.instance;
+        final art = store.artworks.firstWhere(
+          (a) => a.id == widget.artworkId,
+          orElse: () => store.artworks.first,
+        );
+        final author = store.getUserById(art.authorId);
+        final isOwn = author.id == store.currentUser.id;
+
+        return Scaffold(
+          backgroundColor: Colors.white,
+          body: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Column(
+                  children: [
+                    // Шапка
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                      child: Row(
+                        children: [
+                          KovaCircleIconButton(
+                            icon: Iconsax.arrow_left_2_copy,
+                            onTap: () => Navigator.of(context).pop(),
+                          ),
+                          const Spacer(),
+                          if (isOwn) ...[
+                            KovaCircleIconButton(
+                              icon: Iconsax.trash_copy,
+                              iconColor: const Color(0xFFFF3B30),
+                              onTap: () => _confirmDelete(art),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          KovaCircleIconButton(
+                            icon: Iconsax.maximize_4_copy,
+                            onTap: () => _openFullscreenViewer(art),
+                          ),
+                          const SizedBox(width: 8),
+                          KovaCircleIconButton(
+                            icon: Iconsax.export_1_copy,
+                            onTap: () => _shareArtwork(art),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Основной контент
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                        children: [
+                          // Картинка с InteractiveViewer для зума
+                          GestureDetector(
+                            onDoubleTap: () => _openFullscreenViewer(art),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(22),
+                              child: AspectRatio(
+                                aspectRatio: art.aspectRatio.clamp(0.65, 1.5),
+                                child: InteractiveViewer(
+                                  minScale: 1.0,
+                                  maxScale: 4.0,
+                                  child: art.imageBytes != null
+                                      ? Image.memory(
+                                          art.imageBytes!,
+                                          fit: BoxFit.cover,
+                                        )
+                                      : (art.imageUrl != null &&
+                                              art.imageUrl!.isNotEmpty)
+                                          ? Image.network(
+                                              art.imageUrl!,
+                                              fit: BoxFit.cover,
+                                            )
+                                          : Container(
+                                              color: art.placeholderColor,
+                                          child: Center(
+                                            child: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  Iconsax.gallery_copy,
+                                                  size: 44,
+                                                  color: Colors.black
+                                                      .withValues(alpha: 0.16),
+                                                ),
+                                                const SizedBox(height: 8),
+                                                Text(
+                                                  'Щипок для зума',
+                                                  style: GoogleFonts.geologica(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: Colors.black
+                                                        .withValues(alpha: 0.3),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 14),
+
+                          // Панель действий: лайк, сохранить, поделиться
+                          Row(
+                            children: [
+                              _ActionPillButton(
+                                icon: art.isLiked
+                                    ? Iconsax.heart
+                                    : Iconsax.heart_copy,
+                                label: '${art.likesCount}',
+                                isActive: art.isLiked,
+                                activeColor: const Color(0xFFFF3B5C),
+                                onTap: () => store.toggleLike(art.id),
+                              ),
+                              const SizedBox(width: 8),
+                              _ActionPillButton(
+                                icon: art.isSaved
+                                    ? Iconsax.bookmark_2
+                                    : Iconsax.bookmark_2_copy,
+                                label: art.isSaved ? 'Сохранено' : 'Сохранить',
+                                isActive: art.isSaved,
+                                activeColor: const Color(0xFF7B61FF),
+                                onTap: () {
+                                  store.toggleSave(art.id);
+                                  showKovaToast(
+                                    context,
+                                    art.isSaved
+                                        ? 'Добавлено в сохранённое'
+                                        : 'Удалено из сохранённого',
+                                  );
+                                },
+                              ),
+                              const Spacer(),
+                              _ActionPillButton(
+                                icon: Iconsax.share_copy,
+                                label: 'Поделиться',
+                                onTap: () => _shareArtwork(art),
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 16),
+
+                          // Автор + кнопка Подписаться
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF5F5F7),
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () => _openAuthorProfile(author),
+                                    child: Row(
+                                      children: [
+                                        KovaUserAvatar(
+                                          user: author,
+                                          radius: 22,
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                author.displayName,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: GoogleFonts.geologica(
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: Colors.black,
+                                                ),
+                                              ),
+                                              Text(
+                                                '@${author.username}',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: GoogleFonts.geologica(
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w500,
+                                                  color:
+                                                      const Color(0xFF8E8E93),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                if (!isOwn) ...[
+                                  const SizedBox(width: 8),
+                                  ElevatedButton(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: author.isFollowing
+                                          ? Colors.white
+                                          : Colors.black,
+                                      foregroundColor: author.isFollowing
+                                          ? Colors.black
+                                          : Colors.white,
+                                      elevation: 0,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 10,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                    onPressed: () =>
+                                        store.toggleFollow(author.id),
+                                    child: Text(
+                                      author.isFollowing
+                                          ? 'Вы подписаны'
+                                          : 'Подписаться',
+                                      style: GoogleFonts.geologica(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 16),
+
+                          // Название и описание
+                          Text(
+                            art.title,
+                            style: GoogleFonts.geologica(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.black,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          if (art.description.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              art.description,
+                              style: GoogleFonts.geologica(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w400,
+                                color: const Color(0xFF3A3A3C),
+                                height: 1.45,
+                              ),
+                            ),
+                          ],
+
+                          if (art.externalLink != null &&
+                              art.externalLink!.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            GestureDetector(
+                              onTap: () {
+                                Clipboard.setData(
+                                  ClipboardData(text: art.externalLink!),
+                                );
+                                showKovaToast(context, 'Ссылка скопирована');
+                              },
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Iconsax.link_2_copy,
+                                    size: 16,
+                                    color: Color(0xFF7B61FF),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      art.externalLink!,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.geologica(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFF7B61FF),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+
+                          // Кликабельные теги
+                          if (art.tags.isNotEmpty) ...[
+                            const SizedBox(height: 14),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: art.tags.map((tag) {
+                                return GestureDetector(
+                                  onTap: () {
+                                    Navigator.of(context).push(
+                                      kovaRoute(
+                                        SearchScreen(initialQuery: tag),
+                                      ),
+                                    );
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 7,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF4F1FF),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      '#$tag',
+                                      style: GoogleFonts.geologica(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: const Color(0xFF7B61FF),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ],
+
+                          const SizedBox(height: 22),
+
+                          // Блок комментариев
+                          Row(
+                            children: [
+                              Text(
+                                'Комментарии',
+                                style: GoogleFonts.geologica(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.black,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              if (art.allowComments)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF5F5F7),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    '${art.comments.length}',
+                                    style: GoogleFonts.geologica(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF6E6E73),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+
+                          if (!art.allowComments)
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF5F5F7),
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Iconsax.lock_1_copy,
+                                    size: 18,
+                                    color: Color(0xFF8E8E93),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      'Автор отключил комментарии к этой публикации',
+                                      style: GoogleFonts.geologica(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFF8E8E93),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else if (art.comments.isEmpty)
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF5F5F7),
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Text(
+                                'Пока нет комментариев — будьте первым!',
+                                style: GoogleFonts.geologica(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: const Color(0xFF8E8E93),
+                                ),
+                              ),
+                            )
+                          else
+                            ...art.comments.map((c) {
+                              final cAuthor = store.getUserById(c.authorId);
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF5F5F7),
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      GestureDetector(
+                                        onTap: () =>
+                                            _openAuthorProfile(cAuthor),
+                                        child: KovaUserAvatar(
+                                          user: cAuthor,
+                                          radius: 17,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Text(
+                                                  c.authorName,
+                                                  style: GoogleFonts.geologica(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: Colors.black,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Text(
+                                                  c.timeAgo,
+                                                  style: GoogleFonts.geologica(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w500,
+                                                    color:
+                                                        const Color(0xFF8E8E93),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              c.text,
+                                              style: GoogleFonts.geologica(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w400,
+                                                color: Colors.black87,
+                                                height: 1.35,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }),
+                        ],
+                      ),
+                    ),
+
+                    // Поле ввода комментария
+                    if (art.allowComments)
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          border: Border(
+                            top: BorderSide(
+                              color: Colors.black.withValues(alpha: 0.06),
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _commentController,
+                                focusNode: _commentFocus,
+                                textInputAction: TextInputAction.send,
+                                onSubmitted: (_) => _submitComment(art),
+                                style: GoogleFonts.geologica(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: 'Написать комментарий...',
+                                  hintStyle: GoogleFonts.geologica(
+                                    fontSize: 14,
+                                    color: const Color(0xFF9E9EA8),
+                                  ),
+                                  filled: true,
+                                  fillColor: const Color(0xFFF3F3F6),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 12,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Material(
+                              color: Colors.black,
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () => _submitComment(art),
+                                child: const SizedBox(
+                                  width: 44,
+                                  height: 44,
+                                  child: Icon(
+                                    Iconsax.send_2_copy,
+                                    size: 19,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ActionPillButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool isActive;
+  final Color activeColor;
+
+  const _ActionPillButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.isActive = false,
+    this.activeColor = const Color(0xFF7B61FF),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = isActive
+        ? activeColor.withValues(alpha: 0.12)
+        : const Color(0xFFF5F5F7);
+    final fg = isActive ? activeColor : Colors.black87;
+
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 18, color: fg),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: GoogleFonts.geologica(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: fg,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FullscreenImageViewer extends StatelessWidget {
+  final KovaArtwork art;
+
+  const _FullscreenImageViewer({required this.art});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            Center(
+              child: InteractiveViewer(
+                minScale: 0.8,
+                maxScale: 5.0,
+                child: art.imageBytes != null
+                    ? Image.memory(art.imageBytes!, fit: BoxFit.contain)
+                    : (art.imageUrl != null && art.imageUrl!.isNotEmpty)
+                        ? Image.network(art.imageUrl!, fit: BoxFit.contain)
+                        : AspectRatio(
+                        aspectRatio: art.aspectRatio,
+                        child: Container(
+                          margin: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: art.placeholderColor,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Center(
+                            child: Icon(
+                              Iconsax.gallery_copy,
+                              size: 64,
+                              color: Colors.black26,
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+            Positioned(
+              top: 14,
+              right: 16,
+              child: KovaCircleIconButton(
+                icon: Icons.close_rounded,
+                backgroundColor: Colors.white.withValues(alpha: 0.16),
+                iconColor: Colors.white,
+                onTap: () => Navigator.of(context).pop(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

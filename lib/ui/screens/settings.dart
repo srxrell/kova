@@ -1,77 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
-
-enum ProfileAvatarPosition { left, top, right }
+import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/ui/screens/auth_screen.dart';
+import 'package:kova_app/ui/screens/edit_profile_screen.dart';
+import 'package:kova_app/ui/screens/email_password_screen.dart';
+import 'package:kova_app/ui/screens/settings_subscreens.dart';
+import 'package:kova_app/ui/widgets/kova_common.dart';
+import 'package:kova_app/ui/widgets/kova_route.dart';
 
 class SettingsScreen extends StatefulWidget {
-  final String displayName;
-  final int followersCount;
-  final int followingCount;
-  final int artworksCount;
-  final String? avatarUrl;
-  final String bannerBg;
-  final ProfileAvatarPosition initialPosition;
-  final ValueChanged<ProfileAvatarPosition>? onPositionChanged;
-  final VoidCallback? onLogout;
-
-  const SettingsScreen({
-    super.key,
-    this.displayName = 'Serell Vorne',
-    this.followersCount = 12,
-    this.followingCount = 12,
-    this.artworksCount = 12,
-    this.avatarUrl,
-    this.bannerBg = '#8372F8',
-    this.initialPosition = ProfileAvatarPosition.right,
-    this.onPositionChanged,
-    this.onLogout,
-  });
+  const SettingsScreen({super.key});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  late ProfileAvatarPosition _avatarPosition;
-
   bool _notifyLikes = true;
   bool _notifyFollows = true;
   bool _notifyComments = true;
   bool _hideNsfw = true;
-  int _themeModeIndex = 0; // 0: Светлая, 1: Тёмная, 2: Системная
-
-  @override
-  void initState() {
-    super.initState();
-    _avatarPosition = widget.initialPosition;
-  }
-
-  Color _parseHexColor(String hex) {
-    final cleaned = hex.replaceAll('#', '');
-    if (cleaned.length == 6) {
-      return Color(int.parse('FF$cleaned', radix: 16));
-    }
-    return const Color(0xFF8372F8);
-  }
-
-  void _setPosition(ProfileAvatarPosition pos) {
-    setState(() => _avatarPosition = pos);
-    widget.onPositionChanged?.call(pos);
-  }
+  int _themeModeIndex = 0; // 0: Светлая, 1: Тёмная, 2: Система
 
   void _clearCache() {
     PaintingBinding.instance.imageCache.clear();
     PaintingBinding.instance.imageCache.clearLiveImages();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Кэш изображений очищен',
-          style: GoogleFonts.geologica(fontWeight: FontWeight.w600),
-        ),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
+    showKovaToast(context, 'Кэш изображений очищен');
+  }
+
+  Future<void> _logoutToAuth() async {
+    await MockStore.instance.logout();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      kovaRoute(const AuthScreen()),
+      (route) => false,
     );
   }
 
@@ -107,7 +70,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             onPressed: () {
               Navigator.pop(ctx);
-              widget.onLogout?.call();
+              _logoutToAuth();
             },
             child: Text(
               'Выйти',
@@ -119,230 +82,306 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Column(
-              children: [
-                // Шапка
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                  child: Row(
-                    children: [
-                      _CircleIconButton(
-                        icon: Iconsax.arrow_left_2_copy,
-                        onTap: () => Navigator.of(context).pop(),
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        'НАСТРОЙКИ',
-                        style: GoogleFonts.geologica(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.5,
-                          color: Colors.black,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Контент
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
-                    children: [
-                      // Секция позиционирования профиля
-                      const _SectionTitle(title: 'Позиция профиля'),
-                      const SizedBox(height: 12),
-                      _ProfileBannerPreview(
-                        displayName: widget.displayName,
-                        followersCount: widget.followersCount,
-                        followingCount: widget.followingCount,
-                        artworksCount: widget.artworksCount,
-                        avatarUrl: widget.avatarUrl,
-                        bannerColor: _parseHexColor(widget.bannerBg),
-                        position: _avatarPosition,
-                      ),
-                      const SizedBox(height: 14),
-                      _BlackSegmentedControl<ProfileAvatarPosition>(
-                        selected: _avatarPosition,
-                        onChanged: _setPosition,
-                        items: const [
-                          (ProfileAvatarPosition.left, 'Слева'),
-                          (ProfileAvatarPosition.top, 'Сверху'),
-                          (ProfileAvatarPosition.right, 'Справа'),
-                        ],
-                      ),
-
-                      const SizedBox(height: 26),
-                      const _SectionTitle(title: 'Профиль и аккаунт'),
-                      const SizedBox(height: 10),
-                      _SettingsGroup(
-                        children: [
-                          _SettingsTile(
-                            icon: Iconsax.user_edit_copy,
-                            title: 'Редактировать профиль',
-                            subtitle: 'Имя, юзернейм, баннер',
-                            onTap: () {},
-                          ),
-                          _SettingsTile(
-                            icon: Iconsax.sms_copy,
-                            title: 'Почта и пароль',
-                            onTap: () {},
-                          ),
-                          _SettingsTile(
-                            icon: Iconsax.shield_tick_copy,
-                            title: 'Приватность',
-                            onTap: () {},
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 22),
-                      const _SectionTitle(title: 'Лента и уведомления'),
-                      const SizedBox(height: 10),
-                      _SettingsGroup(
-                        children: [
-                          _SettingsSwitchTile(
-                            icon: Iconsax.heart_copy,
-                            title: 'Лайки',
-                            value: _notifyLikes,
-                            onChanged: (v) => setState(() => _notifyLikes = v),
-                          ),
-                          _SettingsSwitchTile(
-                            icon: Iconsax.user_add_copy,
-                            title: 'Новые подписчики',
-                            value: _notifyFollows,
-                            onChanged: (v) => setState(() => _notifyFollows = v),
-                          ),
-                          _SettingsSwitchTile(
-                            icon: Iconsax.message_copy,
-                            title: 'Комментарии',
-                            value: _notifyComments,
-                            onChanged: (v) =>
-                                setState(() => _notifyComments = v),
-                          ),
-                          _SettingsSwitchTile(
-                            icon: Iconsax.eye_slash_copy,
-                            title: 'Скрывать NSFW / 18+',
-                            value: _hideNsfw,
-                            onChanged: (v) => setState(() => _hideNsfw = v),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 22),
-                      const _SectionTitle(title: 'Внешний вид'),
-                      const SizedBox(height: 10),
-                      _BlackSegmentedControl<int>(
-                        selected: _themeModeIndex,
-                        onChanged: (v) => setState(() => _themeModeIndex = v),
-                        items: const [
-                          (0, 'Светлая'),
-                          (1, 'Тёмная'),
-                          (2, 'Система'),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      _SettingsGroup(
-                        children: [
-                          _SettingsTile(
-                            icon: Iconsax.trash_copy,
-                            title: 'Очистить кэш',
-                            subtitle: 'Освободить память от превью',
-                            onTap: _clearCache,
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 22),
-                      const _SectionTitle(title: 'О приложении'),
-                      const SizedBox(height: 10),
-                      _SettingsGroup(
-                        children: [
-                          _SettingsTile(
-                            icon: Iconsax.info_circle_copy,
-                            title: 'Версия KOVA',
-                            trailingText: '1.0.0',
-                            onTap: () {},
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 24),
-                      // Выход
-                      SizedBox(
-                        width: double.infinity,
-                        height: 54,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.black,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                          ),
-                          onPressed: _confirmLogout,
-                          child: Text(
-                            'Выйти из аккаунта',
-                            style: GoogleFonts.geologica(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Center(
-                        child: TextButton(
-                          onPressed: () {},
-                          child: Text(
-                            'Удалить аккаунт',
-                            style: GoogleFonts.geologica(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFFFF3B30),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+  void _confirmDeleteAccount() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text(
+          'Удалить аккаунт?',
+          style: GoogleFonts.geologica(fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          'Это действие необратимо. Все публикации и сохранённые арты будут удалены.',
+          style: GoogleFonts.geologica(
+            fontSize: 13.5,
+            color: const Color(0xFF6E6E73),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(
+              'Отмена',
+              style: GoogleFonts.geologica(
+                color: const Color(0xFF8E8E93),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFFF3B30),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () {
+              Navigator.pop(ctx);
+              showKovaToast(context, 'Аккаунт удалён');
+              _logoutToAuth();
+            },
+            child: Text(
+              'Удалить',
+              style: GoogleFonts.geologica(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
       ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: MockStore.instance,
+      builder: (context, _) {
+        final store = MockStore.instance;
+        final user = store.currentUser;
+        final artworksCount = store.artworksByAuthor(user.id).length;
+
+        return Scaffold(
+          backgroundColor: Colors.white,
+          body: SafeArea(
+            bottom: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Column(
+                  children: [
+                    // Шапка
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                      child: Row(
+                        children: [
+                          KovaCircleIconButton(
+                            icon: Iconsax.arrow_left_2_copy,
+                            onTap: () => Navigator.of(context).pop(),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            'НАСТРОЙКИ',
+                            style: GoogleFonts.geologica(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.5,
+                              color: Colors.black,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Контент
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
+                        children: [
+                          // Секция позиционирования профиля
+                          const _SectionTitle(title: 'Позиция профиля'),
+                          const SizedBox(height: 12),
+                          _ProfileBannerPreview(
+                            user: user,
+                            artworksCount: artworksCount,
+                            position: store.avatarPosition,
+                          ),
+                          const SizedBox(height: 14),
+                          _BlackSegmentedControl<ProfileAvatarPosition>(
+                            selected: store.avatarPosition,
+                            onChanged: store.setAvatarPosition,
+                            items: const [
+                              (ProfileAvatarPosition.left, 'Слева'),
+                              (ProfileAvatarPosition.top, 'Сверху'),
+                              (ProfileAvatarPosition.right, 'Справа'),
+                            ],
+                          ),
+
+                          const SizedBox(height: 26),
+                          const _SectionTitle(title: 'Профиль и аккаунт'),
+                          const SizedBox(height: 10),
+                          _SettingsGroup(
+                            children: [
+                              _SettingsTile(
+                                icon: Iconsax.user_edit_copy,
+                                title: 'Редактировать профиль',
+                                subtitle: 'Имя, юзернейм, баннер',
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    kovaRoute(const EditProfileScreen()),
+                                  );
+                                },
+                              ),
+                              _SettingsTile(
+                                icon: Iconsax.sms_copy,
+                                title: 'Почта и пароль',
+                                subtitle: store.email,
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    kovaRoute(const EmailPasswordScreen()),
+                                  );
+                                },
+                              ),
+                              _SettingsTile(
+                                icon: Iconsax.shield_tick_copy,
+                                title: 'Приватность',
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    kovaRoute(const PrivacySettingsScreen()),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 22),
+                          const _SectionTitle(title: 'Лента и уведомления'),
+                          const SizedBox(height: 10),
+                          _SettingsGroup(
+                            children: [
+                              _SettingsSwitchTile(
+                                icon: Iconsax.heart_copy,
+                                title: 'Лайки',
+                                value: _notifyLikes,
+                                onChanged: (v) =>
+                                    setState(() => _notifyLikes = v),
+                              ),
+                              _SettingsSwitchTile(
+                                icon: Iconsax.user_add_copy,
+                                title: 'Новые подписчики',
+                                value: _notifyFollows,
+                                onChanged: (v) =>
+                                    setState(() => _notifyFollows = v),
+                              ),
+                              _SettingsSwitchTile(
+                                icon: Iconsax.message_copy,
+                                title: 'Комментарии',
+                                value: _notifyComments,
+                                onChanged: (v) =>
+                                    setState(() => _notifyComments = v),
+                              ),
+                              _SettingsSwitchTile(
+                                icon: Iconsax.eye_slash_copy,
+                                title: 'Скрывать NSFW / 18+',
+                                value: _hideNsfw,
+                                onChanged: (v) =>
+                                    setState(() => _hideNsfw = v),
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 22),
+                          const _SectionTitle(title: 'Внешний вид'),
+                          const SizedBox(height: 10),
+                          _BlackSegmentedControl<int>(
+                            selected: _themeModeIndex,
+                            onChanged: (v) {
+                              setState(() => _themeModeIndex = v);
+                              const names = ['Светлая', 'Тёмная', 'Системная'];
+                              showKovaToast(
+                                context,
+                                'Тема: ${names[v]}',
+                              );
+                            },
+                            items: const [
+                              (0, 'Светлая'),
+                              (1, 'Тёмная'),
+                              (2, 'Система'),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          _SettingsGroup(
+                            children: [
+                              _SettingsTile(
+                                icon: Iconsax.trash_copy,
+                                title: 'Очистить кэш',
+                                subtitle: 'Освободить память от превью',
+                                onTap: _clearCache,
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 22),
+                          const _SectionTitle(title: 'О приложении'),
+                          const SizedBox(height: 10),
+                          _SettingsGroup(
+                            children: [
+                              _SettingsTile(
+                                icon: Iconsax.info_circle_copy,
+                                title: 'Версия KOVA',
+                                trailingText: '1.0.0',
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    kovaRoute(const AboutAppScreen()),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 24),
+                          // Выход
+                          SizedBox(
+                            width: double.infinity,
+                            height: 54,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.black,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                              ),
+                              onPressed: _confirmLogout,
+                              child: Text(
+                                'Выйти из аккаунта',
+                                style: GoogleFonts.geologica(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Center(
+                            child: TextButton(
+                              onPressed: _confirmDeleteAccount,
+                              child: Text(
+                                'Удалить аккаунт',
+                                style: GoogleFonts.geologica(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFFFF3B30),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
 /// Живое превью баннера профиля с поддержкой позиций Left / Top / Right
 class _ProfileBannerPreview extends StatelessWidget {
-  final String displayName;
-  final int followersCount;
-  final int followingCount;
+  final KovaUser user;
   final int artworksCount;
-  final String? avatarUrl;
-  final Color bannerColor;
   final ProfileAvatarPosition position;
 
   const _ProfileBannerPreview({
-    required this.displayName,
-    required this.followersCount,
-    required this.followingCount,
+    required this.user,
     required this.artworksCount,
-    required this.avatarUrl,
-    required this.bannerColor,
     required this.position,
   });
 
@@ -357,18 +396,7 @@ class _ProfileBannerPreview extends StatelessWidget {
         color: Colors.white,
         shape: BoxShape.circle,
       ),
-      child: CircleAvatar(
-        radius: 34,
-        backgroundColor: const Color(0xFFE5E5EA),
-        backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl!) : null,
-        child: avatarUrl == null
-            ? const Icon(
-          Iconsax.user_copy,
-          size: 28,
-          color: Color(0xFF8E8E93),
-        )
-            : null,
-      ),
+      child: KovaUserAvatar(user: user, radius: 34),
     );
 
     return Padding(
@@ -391,19 +419,25 @@ class _ProfileBannerPreview extends StatelessWidget {
               18,
             ),
             decoration: BoxDecoration(
-              color: bannerColor,
+              color: user.bannerType == 'color'
+                  ? parseHexColor(user.bannerBg)
+                  : const Color(0xFF8372F8),
               borderRadius: BorderRadius.circular(20),
+              image: user.bannerType == 'image' && user.bannerBytes != null
+                  ? DecorationImage(
+                      image: MemoryImage(user.bannerBytes!),
+                      fit: BoxFit.cover,
+                    )
+                  : null,
             ),
             child: Column(
               crossAxisAlignment: isTop
                   ? CrossAxisAlignment.center
-                  : (isLeft
-                  ? CrossAxisAlignment.end
-                  : CrossAxisAlignment.start),
+                  : (isLeft ? CrossAxisAlignment.end : CrossAxisAlignment.start),
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  displayName,
+                  user.displayName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: isTop
@@ -419,17 +453,17 @@ class _ProfileBannerPreview extends StatelessWidget {
                   mainAxisAlignment: isTop
                       ? MainAxisAlignment.center
                       : (isLeft
-                      ? MainAxisAlignment.end
-                      : MainAxisAlignment.start),
+                          ? MainAxisAlignment.end
+                          : MainAxisAlignment.start),
                   children: [
                     _StatItem(
-                      count: followersCount,
+                      count: user.followersCount,
                       label: 'Подписчиков',
                       centered: isTop,
                     ),
                     const SizedBox(width: 18),
                     _StatItem(
-                      count: followingCount,
+                      count: user.followingCount,
                       label: 'Подписок',
                       centered: isTop,
                     ),
@@ -445,7 +479,6 @@ class _ProfileBannerPreview extends StatelessWidget {
             ),
           ),
 
-          // Позиция аватарки
           AnimatedPositioned(
             duration: const Duration(milliseconds: 260),
             curve: Curves.easeOutCubic,
@@ -476,7 +509,7 @@ class _StatItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment:
-      centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+          centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
@@ -501,16 +534,15 @@ class _StatItem extends StatelessWidget {
   }
 }
 
-/// Чёрный segmented button в стиле KOVA
 class _BlackSegmentedControl<T> extends StatelessWidget {
   final T selected;
-  final List<(T value, String label)> items;
   final ValueChanged<T> onChanged;
+  final List<(T, String)> items;
 
   const _BlackSegmentedControl({
     required this.selected,
-    required this.items,
     required this.onChanged,
+    required this.items,
   });
 
   @override
@@ -528,7 +560,7 @@ class _BlackSegmentedControl<T> extends StatelessWidget {
             child: GestureDetector(
               onTap: () => onChanged(item.$1),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
+                duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOutCubic,
                 padding: const EdgeInsets.symmetric(vertical: 11),
                 decoration: BoxDecoration(
@@ -541,7 +573,9 @@ class _BlackSegmentedControl<T> extends StatelessWidget {
                   style: GoogleFonts.geologica(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: isSelected ? Colors.white : const Color(0xFF6E6E73),
+                    color: isSelected
+                        ? Colors.white
+                        : const Color(0xFF6E6E73),
                   ),
                 ),
               ),
@@ -555,6 +589,7 @@ class _BlackSegmentedControl<T> extends StatelessWidget {
 
 class _SectionTitle extends StatelessWidget {
   final String title;
+
   const _SectionTitle({required this.title});
 
   @override
@@ -562,9 +597,9 @@ class _SectionTitle extends StatelessWidget {
     return Text(
       title,
       style: GoogleFonts.geologica(
-        fontSize: 15,
+        fontSize: 14,
         fontWeight: FontWeight.w800,
-        color: Colors.black,
+        color: const Color(0xFF8E8E93),
       ),
     );
   }
@@ -572,6 +607,7 @@ class _SectionTitle extends StatelessWidget {
 
 class _SettingsGroup extends StatelessWidget {
   final List<Widget> children;
+
   const _SettingsGroup({required this.children});
 
   @override
@@ -582,20 +618,7 @@ class _SettingsGroup extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
-        children: List.generate(children.length, (i) {
-          return Column(
-            children: [
-              children[i],
-              if (i != children.length - 1)
-                const Divider(
-                  height: 1,
-                  indent: 52,
-                  endIndent: 16,
-                  color: Color(0xFFE7E7EC),
-                ),
-            ],
-          );
-        }),
+        children: children,
       ),
     );
   }
@@ -618,41 +641,59 @@ class _SettingsTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      onTap: onTap,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      leading: Icon(icon, size: 22, color: Colors.black),
-      title: Text(
-        title,
-        style: GoogleFonts.geologica(
-          fontSize: 14.5,
-          fontWeight: FontWeight.w700,
-          color: Colors.black,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: Colors.black87),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: GoogleFonts.geologica(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black,
+                      ),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        style: GoogleFonts.geologica(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF8E8E93),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (trailingText != null)
+                Text(
+                  trailingText!,
+                  style: GoogleFonts.geologica(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF8E8E93),
+                  ),
+                )
+              else
+                const Icon(
+                  Iconsax.arrow_right_3_copy,
+                  size: 16,
+                  color: Color(0xFFAEAEB2),
+                ),
+            ],
+          ),
         ),
-      ),
-      subtitle: subtitle != null
-          ? Text(
-        subtitle!,
-        style: GoogleFonts.geologica(
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
-          color: const Color(0xFF8E8E93),
-        ),
-      )
-          : null,
-      trailing: trailingText != null
-          ? Text(
-        trailingText!,
-        style: GoogleFonts.geologica(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: const Color(0xFF8E8E93),
-        ),
-      )
-          : const Icon(
-        Iconsax.arrow_right_3_copy,
-        size: 18,
-        color: Color(0xFF8E8E93),
       ),
     );
   }
@@ -673,46 +714,28 @@ class _SettingsSwitchTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SwitchListTile(
-      value: value,
-      onChanged: onChanged,
-      activeTrackColor: Colors.black,
-      activeThumbColor: Colors.white,
-      inactiveTrackColor: const Color(0xFFDCDCDF),
-      inactiveThumbColor: Colors.white,
-      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
-      secondary: Icon(icon, size: 22, color: Colors.black),
-      title: Text(
-        title,
-        style: GoogleFonts.geologica(
-          fontSize: 14.5,
-          fontWeight: FontWeight.w700,
-          color: Colors.black,
-        ),
-      ),
-    );
-  }
-}
-
-class _CircleIconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-
-  const _CircleIconButton({required this.icon, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: const Color(0xFFF5F5F7),
-      shape: const CircleBorder(),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: SizedBox(
-          width: 42,
-          height: 42,
-          child: Icon(icon, size: 20, color: Colors.black87),
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: Colors.black87),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              title,
+              style: GoogleFonts.geologica(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
+                color: Colors.black,
+              ),
+            ),
+          ),
+          Switch.adaptive(
+            value: value,
+            activeTrackColor: const Color(0xFF7B61FF),
+            onChanged: onChanged,
+          ),
+        ],
       ),
     );
   }
