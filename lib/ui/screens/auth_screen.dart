@@ -4,6 +4,8 @@ import 'package:delightful_toast/toast/utils/enums.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/l10n/kova_l10n.dart';
+import 'package:kova_app/providers/theme_provider.dart';
 import 'package:kova_app/ui/screens/forgot_password_screen.dart';
 import 'package:kova_app/ui/screens/main_shell.dart';
 import 'package:kova_app/ui/widgets/kova_glow_background.dart';
@@ -79,7 +81,7 @@ class _AuthScreenState extends State<AuthScreen> {
     if (email.isEmpty ||
         password.length < 6 ||
         (!_isLogin && username.isEmpty)) {
-      _showToast('Заполните все поля (пароль от 6 символов)');
+      _showToast('Fill all fields (password min 6 chars)');
       return;
     }
 
@@ -218,7 +220,9 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                   const SizedBox(width: 14),
                   Text(
-                    _isLogin ? 'ВХОД' : 'РЕГИСТРАЦИЯ',
+                    _isLogin
+                        ? context.tr('login_title')
+                        : context.tr('register_title'),
                     style: GoogleFonts.geologica(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
@@ -238,24 +242,26 @@ class _AuthScreenState extends State<AuthScreen> {
                     if (!_isLogin) ...[
                       _buildInput(
                         controller: _usernameController,
-                        hint: 'Введите юзернейм',
+                        hint: context.tr('enter_username'),
                       ),
                       const SizedBox(height: 12),
                     ],
                     _buildInput(
                       controller: _emailController,
-                      hint: 'Введите почту',
+                      hint: context.tr('enter_email'),
                       keyboardType: TextInputType.emailAddress,
                     ),
                     const SizedBox(height: 12),
                     _buildInput(
                       controller: _passwordController,
-                      hint: 'Введите пароль',
+                      hint: context.tr('enter_password'),
                       obscure: true,
                     ),
                     const SizedBox(height: 16),
                     _buildButton(
-                      label: _isLogin ? 'Войти' : 'Создать аккаунт',
+                      label: _isLogin
+                          ? context.tr('login_btn')
+                          : context.tr('create_account'),
                       onPressed: _isLoading ? null : _submit,
                       loading: _isLoading,
                     ),
@@ -272,7 +278,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   );
                                 },
                           child: Text(
-                            'Забыли пароль?',
+                            context.tr('forgot_password'),
                             style: GoogleFonts.geologica(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,
@@ -289,7 +295,9 @@ class _AuthScreenState extends State<AuthScreen> {
               const Spacer(),
 
               Text(
-                _isLogin ? 'Нет аккаунта?' : 'Уже есть аккаунт?',
+                _isLogin
+                    ? context.tr('no_account')
+                    : context.tr('has_account'),
                 style: GoogleFonts.geologica(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -298,7 +306,9 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               const SizedBox(height: 8),
               _buildButton(
-                label: _isLogin ? 'Зарегистрироваться' : 'Войти',
+                label: _isLogin
+                    ? context.tr('register_btn')
+                    : context.tr('login_btn'),
                 onPressed: _isLoading ? null : _toggleMode,
               ),
             ],
