@@ -4,6 +4,8 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/l10n/kova_l10n.dart';
+import 'package:kova_app/providers/theme_provider.dart';
 import 'package:kova_app/ui/screens/artwork_detail_screen.dart';
 import 'package:kova_app/ui/screens/profile_view.dart';
 import 'package:kova_app/ui/widgets/kova_common.dart';
@@ -102,8 +104,9 @@ class _SearchScreenState extends State<SearchScreen> {
             .where((u) => u.id != store.currentUser.id)
             .toList();
 
+        final c = context.kova;
         return Scaffold(
-          backgroundColor: Colors.white,
+          backgroundColor: c.bg,
           body: SafeArea(
             bottom: false,
             child: Center(
@@ -129,26 +132,26 @@ class _SearchScreenState extends State<SearchScreen> {
                               style: GoogleFonts.geologica(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w500,
-                                color: Colors.black,
+                                color: c.text,
                               ),
                               decoration: InputDecoration(
-                                hintText: 'Поиск артов, тегов, авторов...',
+                                hintText: context.tr('search_hint'),
                                 hintStyle: GoogleFonts.geologica(
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w500,
-                                  color: const Color(0xFF9E9EA8),
+                                  color: c.textMuted,
                                 ),
-                                prefixIcon: const Icon(
+                                prefixIcon: Icon(
                                   Iconsax.search_normal_1_copy,
                                   size: 18,
-                                  color: Color(0xFF8E8E93),
+                                  color: c.textMuted,
                                 ),
                                 suffixIcon: q.isNotEmpty
                                     ? IconButton(
-                                        icon: const Icon(
+                                        icon: Icon(
                                           Icons.close_rounded,
                                           size: 18,
-                                          color: Color(0xFF8E8E93),
+                                          color: c.textMuted,
                                         ),
                                         onPressed: () {
                                           _searchController.clear();
@@ -157,7 +160,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                       )
                                     : null,
                                 filled: true,
-                                fillColor: const Color(0xFFF3F3F6),
+                                fillColor: c.inputBg,
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 14,
                                   vertical: 12,
@@ -224,18 +227,18 @@ class _SearchScreenState extends State<SearchScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF3F3F6),
+                          color: c.inputBg,
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Row(
                           children: [
                             _SegmentTab(
-                              label: 'Арты (${filteredArts.length})',
+                              label: '${context.tr('arts_tab')} (${filteredArts.length})',
                               selected: _selectedTab == 0,
                               onTap: () => setState(() => _selectedTab = 0),
                             ),
                             _SegmentTab(
-                              label: 'Авторы (${filteredUsers.length})',
+                              label: '${context.tr('authors_tab')} (${filteredUsers.length})',
                               selected: _selectedTab == 1,
                               onTap: () => setState(() => _selectedTab = 1),
                             ),
@@ -416,6 +419,7 @@ class _SegmentTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -424,7 +428,7 @@ class _SegmentTab extends StatelessWidget {
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? Colors.black : Colors.transparent,
+            color: selected ? c.primaryBtnBg : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
           ),
           alignment: Alignment.center,
@@ -433,7 +437,7 @@ class _SegmentTab extends StatelessWidget {
             style: GoogleFonts.geologica(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
-              color: selected ? Colors.white : const Color(0xFF6E6E73),
+              color: selected ? c.primaryBtnFg : c.textMuted,
             ),
           ),
         ),

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/l10n/kova_l10n.dart';
+import 'package:kova_app/providers/theme_provider.dart';
 import 'package:kova_app/ui/screens/profile_view.dart';
 import 'package:kova_app/ui/widgets/kova_common.dart';
 import 'package:kova_app/ui/widgets/kova_route.dart';
@@ -48,6 +50,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return ListenableBuilder(
       listenable: MockStore.instance,
       builder: (context, _) {
@@ -65,7 +68,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
         }).toList();
 
         return Scaffold(
-          backgroundColor: Colors.white,
+          backgroundColor: c.bg,
           body: SafeArea(
             bottom: false,
             child: Center(
@@ -91,7 +94,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
                                 fontSize: 19,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: -0.4,
-                                color: Colors.black,
+                                color: c.text,
                               ),
                             ),
                           ),
@@ -103,18 +106,20 @@ class _FollowListScreenState extends State<FollowListScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF3F3F6),
+                          color: c.inputBg,
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Row(
                           children: [
                             _TabBtn(
-                              label: 'Подписчики (${owner.followersCount})',
+                              label:
+                                  '${context.tr('followers_tab')} (${owner.followersCount})',
                               selected: _selectedTab == 0,
                               onTap: () => setState(() => _selectedTab = 0),
                             ),
                             _TabBtn(
-                              label: 'Подписки (${owner.followingCount})',
+                              label:
+                                  '${context.tr('following_tab')} (${owner.followingCount})',
                               selected: _selectedTab == 1,
                               onTap: () => setState(() => _selectedTab = 1),
                             ),
@@ -131,20 +136,21 @@ class _FollowListScreenState extends State<FollowListScreen> {
                         style: GoogleFonts.geologica(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w500,
+                          color: c.text,
                         ),
                         decoration: InputDecoration(
-                          hintText: 'Поиск по списку...',
+                          hintText: context.tr('search_list_hint'),
                           hintStyle: GoogleFonts.geologica(
                             fontSize: 14,
-                            color: const Color(0xFF9E9EA8),
+                            color: c.textMuted,
                           ),
-                          prefixIcon: const Icon(
+                          prefixIcon: Icon(
                             Iconsax.search_normal_1_copy,
                             size: 18,
-                            color: Color(0xFF8E8E93),
+                            color: c.textMuted,
                           ),
                           filled: true,
-                          fillColor: const Color(0xFFF3F3F6),
+                          fillColor: c.inputBg,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 14,
                             vertical: 11,
@@ -159,20 +165,20 @@ class _FollowListScreenState extends State<FollowListScreen> {
                     const SizedBox(height: 12),
                     Expanded(
                       child: _isLoading
-                          ? const Center(
+                          ? Center(
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.5,
-                                color: Color(0xFF7B61FF),
+                                color: c.accent,
                               ),
                             )
                           : users.isEmpty
                               ? Center(
                                   child: Text(
-                                    'Список пуст',
+                                    context.tr('list_empty'),
                                     style: GoogleFonts.geologica(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
-                                      color: const Color(0xFF8E8E93),
+                                      color: c.textMuted,
                                     ),
                                   ),
                                 )
@@ -188,7 +194,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
                                     return Container(
                                       padding: const EdgeInsets.all(12),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFF5F5F7),
+                                        color: c.surface,
                                         borderRadius: BorderRadius.circular(18),
                                       ),
                                       child: Row(
@@ -229,7 +235,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
                                                             fontSize: 14.5,
                                                             fontWeight:
                                                                 FontWeight.w800,
-                                                            color: Colors.black,
+                                                            color: c.text,
                                                           ),
                                                         ),
                                                         Text(
@@ -242,9 +248,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
                                                             fontSize: 12.5,
                                                             fontWeight:
                                                                 FontWeight.w500,
-                                                            color: const Color(
-                                                              0xFF8E8E93,
-                                                            ),
+                                                            color: c.textMuted,
                                                           ),
                                                         ),
                                                       ],
@@ -259,11 +263,11 @@ class _FollowListScreenState extends State<FollowListScreen> {
                                             ElevatedButton(
                                               style: ElevatedButton.styleFrom(
                                                 backgroundColor: u.isFollowing
-                                                    ? Colors.white
-                                                    : Colors.black,
+                                                    ? c.bg
+                                                    : c.primaryBtnBg,
                                                 foregroundColor: u.isFollowing
-                                                    ? Colors.black
-                                                    : Colors.white,
+                                                    ? c.text
+                                                    : c.primaryBtnFg,
                                                 elevation: 0,
                                                 padding:
                                                     const EdgeInsets.symmetric(
@@ -279,8 +283,8 @@ class _FollowListScreenState extends State<FollowListScreen> {
                                                   store.toggleFollow(u.id),
                                               child: Text(
                                                 u.isFollowing
-                                                    ? 'Отписаться'
-                                                    : 'Подписаться',
+                                                    ? context.tr('unfollow')
+                                                    : context.tr('follow'),
                                                 style: GoogleFonts.geologica(
                                                   fontSize: 12.5,
                                                   fontWeight: FontWeight.w700,
@@ -318,6 +322,7 @@ class _TabBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -325,7 +330,7 @@ class _TabBtn extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? Colors.black : Colors.transparent,
+            color: selected ? c.primaryBtnBg : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
           ),
           alignment: Alignment.center,
@@ -334,7 +339,7 @@ class _TabBtn extends StatelessWidget {
             style: GoogleFonts.geologica(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: selected ? Colors.white : const Color(0xFF6E6E73),
+              color: selected ? c.primaryBtnFg : c.textMuted,
             ),
           ),
         ),

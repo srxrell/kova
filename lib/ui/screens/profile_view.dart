@@ -3,6 +3,8 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/l10n/kova_l10n.dart';
+import 'package:kova_app/providers/theme_provider.dart';
 import 'package:kova_app/ui/screens/artwork_detail_screen.dart';
 import 'package:kova_app/ui/screens/follow_list_screen.dart';
 import 'package:kova_app/ui/screens/notifications.dart';
@@ -40,6 +42,7 @@ class _ProfileViewState extends State<ProfileView> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return ListenableBuilder(
       listenable: MockStore.instance,
       builder: (context, _) {
@@ -57,8 +60,8 @@ class _ProfileViewState extends State<ProfileView> {
 
         final avatar = Container(
           padding: const EdgeInsets.all(4),
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: c.bg,
             shape: BoxShape.circle,
           ),
           child: KovaUserAvatar(user: user, radius: 34),
@@ -66,11 +69,12 @@ class _ProfileViewState extends State<ProfileView> {
 
         return Scaffold(
           key: _scaffoldKey,
-          backgroundColor: Colors.white,
+          backgroundColor: c.bg,
           endDrawer: widget.isOwnProfile
               ? Padding(
                   padding: const EdgeInsets.all(10),
                   child: Drawer(
+                    backgroundColor: c.surface,
                     child: SafeArea(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,10 +86,11 @@ class _ProfileViewState extends State<ProfileView> {
                               bottom: 8,
                             ),
                             child: Text(
-                              'Опции',
+                              context.tr('options'),
                               style: GoogleFonts.geologica(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w800,
+                                color: c.text,
                               ),
                             ),
                           ),
@@ -94,12 +99,13 @@ class _ProfileViewState extends State<ProfileView> {
                               children: [
                                 ListTile(
                                   title: Text(
-                                    'Настройки',
+                                    context.tr('settings'),
                                     style: GoogleFonts.geologica(
                                       fontWeight: FontWeight.w600,
+                                      color: c.text,
                                     ),
                                   ),
-                                  trailing: const Icon(Iconsax.setting),
+                                  trailing: Icon(Iconsax.setting, color: c.text),
                                   onTap: () {
                                     Navigator.of(context).pop();
                                     Navigator.of(context).push(
@@ -109,12 +115,13 @@ class _ProfileViewState extends State<ProfileView> {
                                 ),
                                 ListTile(
                                   title: Text(
-                                    'Политика',
+                                    context.tr('policy'),
                                     style: GoogleFonts.geologica(
                                       fontWeight: FontWeight.w600,
+                                      color: c.text,
                                     ),
                                   ),
-                                  trailing: const Icon(Iconsax.security),
+                                  trailing: Icon(Iconsax.security, color: c.text),
                                   onTap: () {
                                     Navigator.of(context).pop();
                                     Navigator.of(context).push(
@@ -137,7 +144,7 @@ class _ProfileViewState extends State<ProfileView> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 480),
                 child: RefreshIndicator(
-                  color: const Color(0xFF7B61FF),
+                  color: c.accent,
                   onRefresh: _refresh,
                   child: CustomScrollView(
                     slivers: [
@@ -148,12 +155,12 @@ class _ProfileViewState extends State<ProfileView> {
                               ? Row(
                                   children: [
                                     Text(
-                                      'ПРОФИЛЬ',
+                                      context.tr('profile_title'),
                                       style: GoogleFonts.geologica(
                                         fontSize: 22,
                                         fontWeight: FontWeight.w900,
                                         letterSpacing: -0.5,
-                                        color: Colors.black,
+                                        color: c.text,
                                       ),
                                     ),
                                     const Spacer(),
@@ -192,7 +199,7 @@ class _ProfileViewState extends State<ProfileView> {
                                         style: GoogleFonts.geologica(
                                           fontSize: 18,
                                           fontWeight: FontWeight.w800,
-                                          color: Colors.black,
+                                          color: c.text,
                                         ),
                                       ),
                                     ),
@@ -200,11 +207,11 @@ class _ProfileViewState extends State<ProfileView> {
                                     ElevatedButton(
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: user.isFollowing
-                                            ? const Color(0xFFF3F3F6)
-                                            : Colors.black,
+                                            ? c.surface
+                                            : c.primaryBtnBg,
                                         foregroundColor: user.isFollowing
-                                            ? Colors.black
-                                            : Colors.white,
+                                            ? c.text
+                                            : c.primaryBtnFg,
                                         elevation: 0,
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 16,
@@ -219,8 +226,8 @@ class _ProfileViewState extends State<ProfileView> {
                                           store.toggleFollow(user.id),
                                       child: Text(
                                         user.isFollowing
-                                            ? 'Вы подписаны'
-                                            : 'Подписаться',
+                                            ? context.tr('following_btn')
+                                            : context.tr('follow'),
                                         style: GoogleFonts.geologica(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w700,
@@ -306,7 +313,7 @@ class _ProfileViewState extends State<ProfileView> {
                                       children: [
                                         _StatItem(
                                           count: user.followersCount,
-                                          label: 'Подписчиков',
+                                          label: context.tr('followers'),
                                           centered: isTop,
                                           onTap: () {
                                             Navigator.of(context).push(
@@ -322,7 +329,7 @@ class _ProfileViewState extends State<ProfileView> {
                                         const SizedBox(width: 18),
                                         _StatItem(
                                           count: user.followingCount,
-                                          label: 'Подписок',
+                                          label: context.tr('following'),
                                           centered: isTop,
                                           onTap: () {
                                             Navigator.of(context).push(
@@ -338,7 +345,7 @@ class _ProfileViewState extends State<ProfileView> {
                                         const SizedBox(width: 18),
                                         _StatItem(
                                           count: artworks.length,
-                                          label: 'Публикаций',
+                                          label: context.tr('posts'),
                                           centered: isTop,
                                         ),
                                       ],
@@ -368,7 +375,7 @@ class _ProfileViewState extends State<ProfileView> {
                               style: GoogleFonts.geologica(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w400,
-                                color: const Color(0xFF6E6E73),
+                                color: c.textMuted,
                                 height: 1.4,
                               ),
                             ),
@@ -378,11 +385,11 @@ class _ProfileViewState extends State<ProfileView> {
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
                           child: Text(
-                            'Публикации',
+                            context.tr('publications'),
                             style: GoogleFonts.geologica(
                               fontSize: 19,
                               fontWeight: FontWeight.w800,
-                              color: Colors.black,
+                              color: c.text,
                             ),
                           ),
                         ),
@@ -393,11 +400,11 @@ class _ProfileViewState extends State<ProfileView> {
                             padding: const EdgeInsets.symmetric(vertical: 40),
                             child: Center(
                               child: Text(
-                                'Пока нет публикаций',
+                                context.tr('no_posts'),
                                 style: GoogleFonts.geologica(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF8E8E93),
+                                  color: c.textMuted,
                                 ),
                               ),
                             ),

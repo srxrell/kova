@@ -151,6 +151,7 @@ class KovaApiClient {
     bool? showInSearch,
     bool? allowMentions,
     String? themeMode,
+    String? language,
   }) async {
     final body = <String, dynamic>{};
     if (username != null) body['username'] = username;
@@ -169,6 +170,7 @@ class KovaApiClient {
     if (showInSearch != null) body['show_in_search'] = showInSearch;
     if (allowMentions != null) body['allow_mentions'] = allowMentions;
     if (themeMode != null) body['theme_mode'] = themeMode;
+    if (language != null) body['language'] = language;
 
     final res = await http
         .patch(

@@ -3,6 +3,8 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/l10n/kova_l10n.dart';
+import 'package:kova_app/providers/theme_provider.dart';
 import 'package:kova_app/ui/screens/artwork_detail_screen.dart';
 import 'package:kova_app/ui/screens/notifications.dart';
 import 'package:kova_app/ui/screens/search_screen.dart';
@@ -35,6 +37,7 @@ class _SavedScreenState extends State<SavedScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return ListenableBuilder(
       listenable: MockStore.instance,
       builder: (context, _) {
@@ -48,18 +51,17 @@ class _SavedScreenState extends State<SavedScreen> {
               constraints: const BoxConstraints(maxWidth: 480),
               child: Column(
                 children: [
-
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                     child: Row(
                       children: [
                         Text(
-                          'СОХРАНЁННОЕ',
+                          context.tr('saved_title'),
                           style: GoogleFonts.geologica(
                             fontSize: 22,
                             fontWeight: FontWeight.w900,
                             letterSpacing: -0.5,
-                            color: Colors.black,
+                            color: c.text,
                           ),
                         ),
                         const Spacer(),
@@ -83,19 +85,22 @@ class _SavedScreenState extends State<SavedScreen> {
                       ],
                     ),
                   ),
-
                   Expanded(
                     child: items.isEmpty
                         ? _EmptySavedState()
                         : RefreshIndicator(
-                            color: const Color(0xFF7B61FF),
+                            color: c.accent,
                             onRefresh: _refresh,
                             child: CustomScrollView(
                               controller: _scrollController,
                               slivers: [
                                 SliverPadding(
-                                  padding:
-                                      const EdgeInsets.fromLTRB(14, 4, 14, 24),
+                                  padding: const EdgeInsets.fromLTRB(
+                                    14,
+                                    4,
+                                    14,
+                                    24,
+                                  ),
                                   sliver: SliverMasonryGrid.count(
                                     crossAxisCount: 2,
                                     mainAxisSpacing: 10,
@@ -109,12 +114,6 @@ class _SavedScreenState extends State<SavedScreen> {
                                         onBookmarkTap: () async {
                                           try {
                                             await store.toggleSave(item.id);
-                                            if (context.mounted) {
-                                              showKovaToast(
-                                                context,
-                                                'Удалено из сохранённого',
-                                              );
-                                            }
                                           } catch (_) {
                                             if (context.mounted) {
                                               showKovaToast(
@@ -154,6 +153,7 @@ class _SavedScreenState extends State<SavedScreen> {
 class _EmptySavedState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -163,33 +163,33 @@ class _EmptySavedState extends StatelessWidget {
             Container(
               width: 64,
               height: 64,
-              decoration: const BoxDecoration(
-                color: Color(0xFFF4F1FF),
+              decoration: BoxDecoration(
+                color: c.accentSoft,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Iconsax.bookmark_2_copy,
                 size: 28,
-                color: Color(0xFF7B61FF),
+                color: c.accent,
               ),
             ),
             const SizedBox(height: 16),
             Text(
-              'Пока пусто',
+              context.tr('empty_saved_title'),
               style: GoogleFonts.geologica(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
-                color: Colors.black,
+                color: c.text,
               ),
             ),
             const SizedBox(height: 6),
             Text(
-              'Сохраняйте понравившиеся арты из ленты — они появятся здесь',
+              context.tr('empty_saved_sub'),
               textAlign: TextAlign.center,
               style: GoogleFonts.geologica(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                color: const Color(0xFF8E8E93),
+                color: c.textMuted,
               ),
             ),
           ],

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/providers/theme_provider.dart';
 
 Color parseHexColor(String hex, {Color fallback = const Color(0xFF8372F8)}) {
   final cleaned = hex.replaceAll('#', '').trim();
@@ -22,10 +23,10 @@ void showKovaToast(BuildContext context, String message) {
     snackbarDuration: const Duration(milliseconds: 2400),
     animationDuration: const Duration(milliseconds: 300),
     builder: (ctx) => ToastCard(
-      color: Colors.white,
-      leading: const Icon(
+      color: ctx.kova.surface,
+      leading: Icon(
         Icons.info_outline_rounded,
-        color: Color(0xFF7B61FF),
+        color: ctx.kova.accent,
         size: 22,
       ),
       title: Text(
@@ -33,7 +34,7 @@ void showKovaToast(BuildContext context, String message) {
         style: GoogleFonts.geologica(
           fontSize: 13.5,
           fontWeight: FontWeight.w600,
-          color: const Color(0xFF1A1625),
+          color: ctx.kova.text,
         ),
       ),
     ),
@@ -43,21 +44,22 @@ void showKovaToast(BuildContext context, String message) {
 class KovaCircleIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
-  final Color backgroundColor;
-  final Color iconColor;
+  final Color? backgroundColor;
+  final Color? iconColor;
 
   const KovaCircleIconButton({
     super.key,
     required this.icon,
     required this.onTap,
-    this.backgroundColor = const Color(0xFFF5F5F7),
-    this.iconColor = Colors.black87,
+    this.backgroundColor,
+    this.iconColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return Material(
-      color: backgroundColor,
+      color: backgroundColor ?? c.surface,
       shape: const CircleBorder(),
       child: InkWell(
         onTap: onTap,
@@ -65,7 +67,7 @@ class KovaCircleIconButton extends StatelessWidget {
         child: SizedBox(
           width: 42,
           height: 42,
-          child: Icon(icon, size: 20, color: iconColor),
+          child: Icon(icon, size: 20, color: iconColor ?? c.text),
         ),
       ),
     );

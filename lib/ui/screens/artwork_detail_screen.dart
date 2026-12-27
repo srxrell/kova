@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/l10n/kova_l10n.dart';
+import 'package:kova_app/providers/theme_provider.dart';
 import 'package:kova_app/ui/screens/profile_view.dart';
 import 'package:kova_app/ui/screens/search_screen.dart';
 import 'package:kova_app/ui/widgets/kova_common.dart';
@@ -138,8 +140,9 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
         final author = store.getUserById(art.authorId);
         final isOwn = author.id == store.currentUser.id;
 
+        final c = context.kova;
         return Scaffold(
-          backgroundColor: Colors.white,
+          backgroundColor: c.bg,
           body: SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -300,7 +303,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF5F5F7),
+                              color: c.surface,
                               borderRadius: BorderRadius.circular(18),
                             ),
                             child: Row(
@@ -328,7 +331,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                                 style: GoogleFonts.geologica(
                                                   fontSize: 15,
                                                   fontWeight: FontWeight.w800,
-                                                  color: Colors.black,
+                                                  color: c.text,
                                                 ),
                                               ),
                                               Text(
@@ -338,8 +341,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                                 style: GoogleFonts.geologica(
                                                   fontSize: 12.5,
                                                   fontWeight: FontWeight.w500,
-                                                  color:
-                                                      const Color(0xFF8E8E93),
+                                                  color: c.textMuted,
                                                 ),
                                               ),
                                             ],
@@ -354,11 +356,11 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                   ElevatedButton(
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: author.isFollowing
-                                          ? Colors.white
-                                          : Colors.black,
+                                          ? c.bg
+                                          : c.primaryBtnBg,
                                       foregroundColor: author.isFollowing
-                                          ? Colors.black
-                                          : Colors.white,
+                                          ? c.text
+                                          : c.primaryBtnFg,
                                       elevation: 0,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 14,
@@ -372,8 +374,8 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                         store.toggleFollow(author.id),
                                     child: Text(
                                       author.isFollowing
-                                          ? 'Вы подписаны'
-                                          : 'Подписаться',
+                                          ? context.tr('following_btn')
+                                          : context.tr('follow'),
                                       style: GoogleFonts.geologica(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w700,
@@ -390,7 +392,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                             style: GoogleFonts.geologica(
                               fontSize: 21,
                               fontWeight: FontWeight.w800,
-                              color: Colors.black,
+                              color: c.text,
                               letterSpacing: -0.3,
                             ),
                           ),
@@ -401,7 +403,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                               style: GoogleFonts.geologica(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w400,
-                                color: const Color(0xFF3A3A3C),
+                                color: c.textSecondary,
                                 height: 1.45,
                               ),
                             ),
@@ -546,7 +548,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: Text(
-                                'Пока нет комментариев — будьте первым!',
+                                'Пока нет комментариев - будьте первым!',
                                 style: GoogleFonts.geologica(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w500,
@@ -635,11 +637,9 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                       Container(
                         padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: c.bg,
                           border: Border(
-                            top: BorderSide(
-                              color: Colors.black.withValues(alpha: 0.06),
-                            ),
+                            top: BorderSide(color: c.border),
                           ),
                         ),
                         child: Row(
@@ -653,15 +653,16 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                 style: GoogleFonts.geologica(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,
+                                  color: c.text,
                                 ),
                                 decoration: InputDecoration(
-                                  hintText: 'Написать комментарий...',
+                                  hintText: context.tr('write_comment'),
                                   hintStyle: GoogleFonts.geologica(
                                     fontSize: 14,
-                                    color: const Color(0xFF9E9EA8),
+                                    color: c.textMuted,
                                   ),
                                   filled: true,
-                                  fillColor: const Color(0xFFF3F3F6),
+                                  fillColor: c.inputBg,
                                   contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 16,
                                     vertical: 12,
@@ -675,7 +676,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                             ),
                             const SizedBox(width: 8),
                             Material(
-                              color: Colors.black,
+                              color: c.primaryBtnBg,
                               shape: const CircleBorder(),
                               child: InkWell(
                                 customBorder: const CircleBorder(),
@@ -686,17 +687,17 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                   width: 44,
                                   height: 44,
                                   child: _sendingComment
-                                      ? const Padding(
-                                          padding: EdgeInsets.all(12),
+                                      ? Padding(
+                                          padding: const EdgeInsets.all(12),
                                           child: CircularProgressIndicator(
                                             strokeWidth: 2,
-                                            color: Colors.white,
+                                            color: c.primaryBtnFg,
                                           ),
                                         )
-                                      : const Icon(
+                                      : Icon(
                                           Iconsax.send_2_copy,
                                           size: 19,
-                                          color: Colors.white,
+                                          color: c.primaryBtnFg,
                                         ),
                                 ),
                               ),
@@ -732,10 +733,11 @@ class _ActionPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     final bg = isActive
-        ? activeColor.withValues(alpha: 0.12)
-        : const Color(0xFFF5F5F7);
-    final fg = isActive ? activeColor : Colors.black87;
+        ? activeColor.withValues(alpha: 0.14)
+        : c.surface;
+    final fg = isActive ? activeColor : c.text;
 
     return Material(
       color: bg,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/providers/theme_provider.dart';
 import 'package:kova_app/ui/screens/homepage.dart';
 import 'package:kova_app/ui/screens/profile_view.dart';
 import 'package:kova_app/ui/screens/publish_art.dart';
@@ -70,7 +71,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.kova.bg,
       body: IndexedStack(
         index: _stackIndex,
         children: const [
@@ -98,6 +99,7 @@ class _MainBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     final icons = [
       Iconsax.home_2_copy,
       Iconsax.camera_copy,
@@ -106,8 +108,8 @@ class _MainBottomNavBar extends StatelessWidget {
     ];
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: c.bg,
       ),
       child: SafeArea(
         top: false,
@@ -126,7 +128,7 @@ class _MainBottomNavBar extends StatelessWidget {
                     icon: Icon(
                       icons[i],
                       size: 25,
-                      color: active ? Colors.black : const Color(0xFFB5B5BD),
+                      color: active ? c.text : c.textMuted,
                     ),
                   );
                 }),

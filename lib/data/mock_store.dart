@@ -154,6 +154,7 @@ class MockStore extends ChangeNotifier {
   bool notifyComments = true;
   bool hideNsfw = true;
   int themeModeIndex = 0;
+  String language = 'ru';
 
   ThemeMode get themeMode {
     switch (themeModeIndex) {
@@ -452,6 +453,8 @@ class MockStore extends ChangeNotifier {
       default:
         themeModeIndex = 0;
     }
+    final lang = (data['language'] ?? 'ru').toString();
+    language = (lang == 'en') ? 'en' : 'ru';
   }
 
   Future<void> fetchMe() async {
@@ -896,12 +899,14 @@ class MockStore extends ChangeNotifier {
     bool? comments,
     bool? nsfw,
     int? themeIndex,
+    String? lang,
   }) async {
     if (likes != null) notifyLikes = likes;
     if (follows != null) notifyFollows = follows;
     if (comments != null) notifyComments = comments;
     if (nsfw != null) hideNsfw = nsfw;
     if (themeIndex != null) themeModeIndex = themeIndex;
+    if (lang != null) language = lang;
     notifyListeners();
 
     String? modeStr;
@@ -915,6 +920,7 @@ class MockStore extends ChangeNotifier {
       notifyComments: comments,
       hideNsfw: nsfw,
       themeMode: modeStr,
+      language: lang,
     );
     _applyMeJson(updated);
     notifyListeners();

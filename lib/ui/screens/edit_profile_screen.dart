@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/l10n/kova_l10n.dart';
+import 'package:kova_app/providers/theme_provider.dart';
 import 'package:kova_app/ui/widgets/kova_common.dart';
 
 class EditProfileScreen extends StatefulWidget {
@@ -127,8 +129,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final user = MockStore.instance.currentUser;
     final previewColor = parseHexColor(_bannerHex);
 
+    final c = context.kova;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
       body: SafeArea(
         bottom: false,
         child: Center(
@@ -136,7 +139,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             constraints: const BoxConstraints(maxWidth: 480),
             child: Column(
               children: [
-
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                   child: Row(
@@ -147,12 +149,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        'РЕДАКТИРОВАНИЕ',
+                        context.tr('edit_title'),
                         style: GoogleFonts.geologica(
                           fontSize: 19,
                           fontWeight: FontWeight.w900,
                           letterSpacing: -0.5,
-                          color: Colors.black,
+                          color: c.text,
                         ),
                       ),
                     ],
@@ -457,8 +459,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         height: 54,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.black,
-                            foregroundColor: Colors.white,
+                            backgroundColor: c.primaryBtnBg,
+                            foregroundColor: c.primaryBtnFg,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(18),
@@ -466,16 +468,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           ),
                           onPressed: _isSaving ? null : _save,
                           child: _isSaving
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 22,
                                   height: 22,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2.5,
-                                    color: Colors.white,
+                                    color: c.primaryBtnFg,
                                   ),
                                 )
                               : Text(
-                                  'Сохранить изменения',
+                                  context.tr('save_changes'),
                                   style: GoogleFonts.geologica(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
@@ -506,7 +508,7 @@ class _FieldLabel extends StatelessWidget {
       style: GoogleFonts.geologica(
         fontSize: 13.5,
         fontWeight: FontWeight.w700,
-        color: Colors.black,
+        color: context.kova.text,
       ),
     );
   }
@@ -529,6 +531,7 @@ class _KovaInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return TextField(
       controller: controller,
       maxLines: maxLines,
@@ -536,7 +539,7 @@ class _KovaInput extends StatelessWidget {
       style: GoogleFonts.geologica(
         fontSize: 15,
         fontWeight: FontWeight.w500,
-        color: Colors.black,
+        color: c.text,
       ),
       decoration: InputDecoration(
         hintText: hint,
@@ -544,15 +547,15 @@ class _KovaInput extends StatelessWidget {
         prefixStyle: GoogleFonts.geologica(
           fontSize: 15,
           fontWeight: FontWeight.w600,
-          color: const Color(0xFF8E8E93),
+          color: c.textMuted,
         ),
         hintStyle: GoogleFonts.geologica(
           fontSize: 15,
           fontWeight: FontWeight.w500,
-          color: const Color(0xFF9E9EA8),
+          color: c.textMuted,
         ),
         filled: true,
-        fillColor: const Color(0xFFF3F3F6),
+        fillColor: c.inputBg,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
@@ -579,13 +582,14 @@ class _BannerModeBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? Colors.black : Colors.transparent,
+          color: selected ? c.primaryBtnBg : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
         ),
         alignment: Alignment.center,
@@ -594,7 +598,7 @@ class _BannerModeBtn extends StatelessWidget {
           style: GoogleFonts.geologica(
             fontSize: 13.5,
             fontWeight: FontWeight.w700,
-            color: selected ? Colors.white : const Color(0xFF6E6E73),
+            color: selected ? c.primaryBtnFg : c.textMuted,
           ),
         ),
       ),

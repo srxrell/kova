@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/l10n/kova_l10n.dart';
+import 'package:kova_app/providers/theme_provider.dart';
 import 'package:kova_app/ui/screens/artwork_detail_screen.dart';
 import 'package:kova_app/ui/screens/profile_view.dart';
 import 'package:kova_app/ui/widgets/kova_common.dart';
@@ -40,6 +42,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return ListenableBuilder(
       listenable: MockStore.instance,
       builder: (context, _) {
@@ -50,7 +53,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         final earlierItems = items.where((n) => !n.isUnread).toList();
 
         return Scaffold(
-          backgroundColor: Colors.white,
+          backgroundColor: c.bg,
           body: SafeArea(
             bottom: false,
             child: Center(
@@ -68,12 +71,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           ),
                           const SizedBox(width: 12),
                           Text(
-                            'УВЕДОМЛЕНИЯ',
+                            context.tr('notifications_title'),
                             style: GoogleFonts.geologica(
                               fontSize: 20,
                               fontWeight: FontWeight.w900,
                               letterSpacing: -0.5,
-                              color: Colors.black,
+                              color: c.text,
                             ),
                           ),
                           const Spacer(),
@@ -87,16 +90,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ),
                     Expanded(
                       child: store.isLoadingNotifications && items.isEmpty
-                          ? const Center(
+                          ? Center(
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.5,
-                                color: Color(0xFF7B61FF),
+                                color: c.accent,
                               ),
                             )
                           : items.isEmpty
                               ? _EmptyNotificationsState()
                               : RefreshIndicator(
-                                  color: const Color(0xFF7B61FF),
+                                  color: c.accent,
                                   onRefresh: _refresh,
                                   child: ListView(
                                     padding: const EdgeInsets.fromLTRB(
@@ -107,7 +110,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                     ),
                                     children: [
                                       if (newItems.isNotEmpty) ...[
-                                        const _SectionTitle(title: 'Новые'),
+                                        _SectionTitle(
+                                          title: context.tr('notif_new'),
+                                        ),
                                         const SizedBox(height: 8),
                                         ...newItems.map(
                                           (item) => _NotificationTile(
@@ -119,7 +124,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                         const SizedBox(height: 18),
                                       ],
                                       if (earlierItems.isNotEmpty) ...[
-                                        const _SectionTitle(title: 'Ранее'),
+                                        _SectionTitle(
+                                          title: context.tr('notif_earlier'),
+                                        ),
                                         const SizedBox(height: 8),
                                         ...earlierItems.map(
                                           (item) => _NotificationTile(
@@ -156,7 +163,7 @@ class _SectionTitle extends StatelessWidget {
       style: GoogleFonts.geologica(
         fontSize: 15,
         fontWeight: FontWeight.w800,
-        color: Colors.black,
+        color: context.kova.text,
       ),
     );
   }
@@ -203,6 +210,7 @@ class _NotificationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     final actor = KovaUser(
       id: item.actorId,
       displayName: item.displayName,
@@ -213,9 +221,7 @@ class _NotificationTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: item.isUnread
-            ? const Color(0xFFF6F4FF)
-            : const Color(0xFFF5F5F7),
+        color: item.isUnread ? c.accentSoft : c.surface,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Material(
@@ -241,7 +247,7 @@ class _NotificationTile extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: _badgeColor(item.type),
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
+                          border: Border.all(color: c.bg, width: 2),
                         ),
                         child: Icon(
                           _badgeIcon(item.type),
@@ -263,7 +269,7 @@ class _NotificationTile extends StatelessWidget {
                         text: TextSpan(
                           style: GoogleFonts.geologica(
                             fontSize: 13.5,
-                            color: Colors.black,
+                            color: c.text,
                             height: 1.35,
                           ),
                           children: [
@@ -288,7 +294,7 @@ class _NotificationTile extends StatelessWidget {
                         style: GoogleFonts.geologica(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w500,
-                          color: const Color(0xFF8E8E93),
+                          color: c.textMuted,
                         ),
                       ),
                     ],
@@ -311,8 +317,8 @@ class _NotificationTile extends StatelessWidget {
                   Container(
                     width: 8,
                     height: 8,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF7B61FF),
+                    decoration: BoxDecoration(
+                      color: c.accent,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -329,6 +335,7 @@ class _NotificationTile extends StatelessWidget {
 class _EmptyNotificationsState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -338,33 +345,33 @@ class _EmptyNotificationsState extends StatelessWidget {
             Container(
               width: 64,
               height: 64,
-              decoration: const BoxDecoration(
-                color: Color(0xFFF4F1FF),
+              decoration: BoxDecoration(
+                color: c.accentSoft,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Iconsax.notification_bing_copy,
                 size: 28,
-                color: Color(0xFF7B61FF),
+                color: c.accent,
               ),
             ),
             const SizedBox(height: 16),
             Text(
-              'Тишина',
+              context.tr('notif_empty_title'),
               style: GoogleFonts.geologica(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
-                color: Colors.black,
+                color: c.text,
               ),
             ),
             const SizedBox(height: 6),
             Text(
-              'Здесь появятся лайки, новые подписчики и комментарии к вашим артам',
+              context.tr('notif_empty_sub'),
               textAlign: TextAlign.center,
               style: GoogleFonts.geologica(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                color: const Color(0xFF8E8E93),
+                color: c.textMuted,
               ),
             ),
           ],

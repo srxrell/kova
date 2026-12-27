@@ -3,6 +3,8 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/l10n/kova_l10n.dart';
+import 'package:kova_app/providers/theme_provider.dart';
 import 'package:kova_app/ui/screens/artwork_detail_screen.dart';
 import 'package:kova_app/ui/screens/notifications.dart';
 import 'package:kova_app/ui/screens/search_screen.dart';
@@ -28,13 +30,14 @@ class _FeedScreenState extends State<FeedScreen> {
   Future<void> _refresh() async {
     try {
       await MockStore.instance.fetchArtworks();
-    } catch (e) {
+    } catch (_) {
       if (mounted) showKovaToast(context, 'Не удалось обновить ленту');
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return ListenableBuilder(
       listenable: MockStore.instance,
       builder: (context, _) {
@@ -47,7 +50,6 @@ class _FeedScreenState extends State<FeedScreen> {
               constraints: const BoxConstraints(maxWidth: 480),
               child: Column(
                 children: [
-
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                     child: Row(
@@ -58,7 +60,7 @@ class _FeedScreenState extends State<FeedScreen> {
                             fontSize: 22,
                             fontWeight: FontWeight.w900,
                             letterSpacing: -0.5,
-                            color: Colors.black,
+                            color: c.text,
                           ),
                         ),
                         const Spacer(),
@@ -82,16 +84,15 @@ class _FeedScreenState extends State<FeedScreen> {
                       ],
                     ),
                   ),
-
                   Expanded(
                     child: RefreshIndicator(
-                      color: const Color(0xFF7B61FF),
+                      color: c.accent,
                       onRefresh: _refresh,
                       child: MockStore.instance.isLoadingFeed && items.isEmpty
-                          ? const Center(
+                          ? Center(
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.5,
-                                color: Color(0xFF7B61FF),
+                                color: c.accent,
                               ),
                             )
                           : items.isEmpty
@@ -100,11 +101,11 @@ class _FeedScreenState extends State<FeedScreen> {
                                     const SizedBox(height: 120),
                                     Center(
                                       child: Text(
-                                        'Пока нет артов в ленте',
+                                        context.tr('empty_feed'),
                                         style: GoogleFonts.geologica(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w600,
-                                          color: const Color(0xFF8E8E93),
+                                          color: c.textMuted,
                                         ),
                                       ),
                                     ),
@@ -115,7 +116,11 @@ class _FeedScreenState extends State<FeedScreen> {
                                   slivers: [
                                     SliverPadding(
                                       padding: const EdgeInsets.fromLTRB(
-                                          14, 0, 14, 24),
+                                        14,
+                                        0,
+                                        14,
+                                        24,
+                                      ),
                                       sliver: SliverMasonryGrid.count(
                                         crossAxisCount: 2,
                                         mainAxisSpacing: 10,
@@ -130,7 +135,8 @@ class _FeedScreenState extends State<FeedScreen> {
                                               Navigator.of(context).push(
                                                 kovaRoute(
                                                   ArtworkDetailScreen(
-                                                      artworkId: item.id),
+                                                    artworkId: item.id,
+                                                  ),
                                                 ),
                                               );
                                             },

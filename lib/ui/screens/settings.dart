@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/l10n/kova_l10n.dart';
+import 'package:kova_app/providers/theme_provider.dart';
 import 'package:kova_app/ui/screens/auth_screen.dart';
 import 'package:kova_app/ui/screens/edit_profile_screen.dart';
 import 'package:kova_app/ui/screens/email_password_screen.dart';
@@ -20,7 +22,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _clearCache() {
     PaintingBinding.instance.imageCache.clear();
     PaintingBinding.instance.imageCache.clearLiveImages();
-    showKovaToast(context, 'Кэш изображений очищен');
+    showKovaToast(context, context.tr('clear_cache'));
   }
 
   Future<void> _logoutToAuth() async {
@@ -33,30 +35,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _confirmLogout() {
+    final c = context.kova;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: c.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         title: Text(
-          'Выйти из аккаунта?',
-          style: GoogleFonts.geologica(fontWeight: FontWeight.w800),
+          context.tr('logout_confirm'),
+          style: GoogleFonts.geologica(
+            fontWeight: FontWeight.w800,
+            color: c.text,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text(
-              'Отмена',
+              context.tr('cancel'),
               style: GoogleFonts.geologica(
-                color: const Color(0xFF8E8E93),
+                color: c.textMuted,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.black,
-              foregroundColor: Colors.white,
+              backgroundColor: c.primaryBtnBg,
+              foregroundColor: c.primaryBtnFg,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -67,7 +73,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _logoutToAuth();
             },
             child: Text(
-              'Выйти',
+              context.tr('logout'),
               style: GoogleFonts.geologica(fontWeight: FontWeight.w700),
             ),
           ),
@@ -77,29 +83,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _confirmDeleteAccount() {
+    final c = context.kova;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: c.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         title: Text(
-          'Удалить аккаунт?',
-          style: GoogleFonts.geologica(fontWeight: FontWeight.w800),
+          context.tr('delete_confirm'),
+          style: GoogleFonts.geologica(
+            fontWeight: FontWeight.w800,
+            color: c.text,
+          ),
         ),
         content: Text(
-          'Это действие необратимо. Все публикации и сохранённые арты будут удалены.',
+          context.tr('delete_desc'),
           style: GoogleFonts.geologica(
             fontSize: 13.5,
-            color: const Color(0xFF6E6E73),
+            color: c.textMuted,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text(
-              'Отмена',
+              context.tr('cancel'),
               style: GoogleFonts.geologica(
-                color: const Color(0xFF8E8E93),
+                color: c.textMuted,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -118,7 +128,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               try {
                 await MockStore.instance.deleteAccountRemote();
                 if (!mounted) return;
-                showKovaToast(context, 'Аккаунт удалён');
                 Navigator.of(context).pushAndRemoveUntil(
                   kovaRoute(const AuthScreen()),
                   (route) => false,
@@ -128,7 +137,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               }
             },
             child: Text(
-              'Удалить',
+              context.tr('delete_btn'),
               style: GoogleFonts.geologica(fontWeight: FontWeight.w700),
             ),
           ),
@@ -139,6 +148,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return ListenableBuilder(
       listenable: MockStore.instance,
       builder: (context, _) {
@@ -147,7 +157,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         final artworksCount = store.artworksByAuthor(user.id).length;
 
         return Scaffold(
-          backgroundColor: Colors.white,
+          backgroundColor: c.bg,
           body: SafeArea(
             bottom: false,
             child: Center(
@@ -155,7 +165,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 constraints: const BoxConstraints(maxWidth: 480),
                 child: Column(
                   children: [
-
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                       child: Row(
@@ -166,24 +175,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           const SizedBox(width: 12),
                           Text(
-                            'НАСТРОЙКИ',
+                            context.tr('settings_title'),
                             style: GoogleFonts.geologica(
                               fontSize: 20,
                               fontWeight: FontWeight.w900,
                               letterSpacing: -0.5,
-                              color: Colors.black,
+                              color: c.text,
                             ),
                           ),
                         ],
                       ),
                     ),
-
                     Expanded(
                       child: ListView(
                         padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
                         children: [
-
-                          const _SectionTitle(title: 'Позиция профиля'),
+                          _SectionTitle(title: context.tr('profile_pos')),
                           const SizedBox(height: 12),
                           _ProfileBannerPreview(
                             user: user,
@@ -196,22 +203,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             onChanged: (pos) {
                               store.setAvatarPositionRemote(pos).catchError((_) {});
                             },
-                            items: const [
-                              (ProfileAvatarPosition.left, 'Слева'),
-                              (ProfileAvatarPosition.top, 'Сверху'),
-                              (ProfileAvatarPosition.right, 'Справа'),
+                            items: [
+                              (ProfileAvatarPosition.left, context.tr('pos_left')),
+                              (ProfileAvatarPosition.top, context.tr('pos_top')),
+                              (ProfileAvatarPosition.right, context.tr('pos_right')),
                             ],
                           ),
-
                           const SizedBox(height: 26),
-                          const _SectionTitle(title: 'Профиль и аккаунт'),
+                          _SectionTitle(title: context.tr('account_section')),
                           const SizedBox(height: 10),
                           _SettingsGroup(
                             children: [
                               _SettingsTile(
                                 icon: Iconsax.user_edit_copy,
-                                title: 'Редактировать профиль',
-                                subtitle: 'Имя, юзернейм, баннер',
+                                title: context.tr('edit_profile'),
+                                subtitle: context.tr('edit_profile_sub'),
                                 onTap: () {
                                   Navigator.of(context).push(
                                     kovaRoute(const EditProfileScreen()),
@@ -220,7 +226,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                               _SettingsTile(
                                 icon: Iconsax.sms_copy,
-                                title: 'Почта и пароль',
+                                title: context.tr('email_password'),
                                 subtitle: store.email,
                                 onTap: () {
                                   Navigator.of(context).push(
@@ -230,7 +236,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                               _SettingsTile(
                                 icon: Iconsax.shield_tick_copy,
-                                title: 'Приватность',
+                                title: context.tr('privacy'),
                                 onTap: () {
                                   Navigator.of(context).push(
                                     kovaRoute(const PrivacySettingsScreen()),
@@ -239,61 +245,62 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ],
                           ),
-
                           const SizedBox(height: 22),
-                          const _SectionTitle(title: 'Лента и уведомления'),
+                          _SectionTitle(title: context.tr('feed_notif_section')),
                           const SizedBox(height: 10),
                           _SettingsGroup(
                             children: [
                               _SettingsSwitchTile(
                                 icon: Iconsax.heart_copy,
-                                title: 'Лайки',
+                                title: context.tr('likes'),
                                 value: store.notifyLikes,
                                 onChanged: (v) =>
                                     store.updateSettingsRemote(likes: v),
                               ),
                               _SettingsSwitchTile(
                                 icon: Iconsax.user_add_copy,
-                                title: 'Новые подписчики',
+                                title: context.tr('new_followers'),
                                 value: store.notifyFollows,
                                 onChanged: (v) =>
                                     store.updateSettingsRemote(follows: v),
                               ),
                               _SettingsSwitchTile(
                                 icon: Iconsax.message_copy,
-                                title: 'Комментарии',
+                                title: context.tr('comments'),
                                 value: store.notifyComments,
                                 onChanged: (v) =>
                                     store.updateSettingsRemote(comments: v),
                               ),
                               _SettingsSwitchTile(
                                 icon: Iconsax.eye_slash_copy,
-                                title: 'Скрывать NSFW / 18+',
+                                title: context.tr('hide_nsfw'),
                                 value: store.hideNsfw,
                                 onChanged: (v) =>
                                     store.updateSettingsRemote(nsfw: v),
                               ),
                             ],
                           ),
-
                           const SizedBox(height: 22),
-                          const _SectionTitle(title: 'Внешний вид'),
+                          _SectionTitle(title: context.tr('appearance_section')),
                           const SizedBox(height: 10),
                           _BlackSegmentedControl<int>(
                             selected: store.themeModeIndex,
-                            onChanged: (v) async {
-                              await store.updateSettingsRemote(themeIndex: v);
-                              if (!context.mounted) return;
-                              const names = ['Светлая', 'Тёмная', 'Системная'];
-                              showKovaToast(
-                                context,
-                                'Тема: ${names[v]}',
-                              );
-                            },
-                            items: const [
-                              (0, 'Светлая'),
-                              (1, 'Тёмная'),
-                              (2, 'Система'),
+                            onChanged: (v) =>
+                                store.updateSettingsRemote(themeIndex: v),
+                            items: [
+                              (0, context.tr('theme_light')),
+                              (1, context.tr('theme_dark')),
+                              (2, context.tr('theme_system')),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          _BlackSegmentedControl<String>(
+                            selected: store.language,
+                            onChanged: (lang) =>
+                                store.updateSettingsRemote(lang: lang),
+                            items: [
+                              ('ru', context.tr('lang_ru')),
+                              ('en', context.tr('lang_en')),
                             ],
                           ),
                           const SizedBox(height: 10),
@@ -301,21 +308,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             children: [
                               _SettingsTile(
                                 icon: Iconsax.trash_copy,
-                                title: 'Очистить кэш',
-                                subtitle: 'Освободить память от превью',
+                                title: context.tr('clear_cache'),
+                                subtitle: context.tr('clear_cache_sub'),
                                 onTap: _clearCache,
                               ),
                             ],
                           ),
-
                           const SizedBox(height: 22),
-                          const _SectionTitle(title: 'О приложении'),
+                          _SectionTitle(title: context.tr('about_section')),
                           const SizedBox(height: 10),
                           _SettingsGroup(
                             children: [
                               _SettingsTile(
                                 icon: Iconsax.info_circle_copy,
-                                title: 'Версия KOVA',
+                                title: context.tr('app_version'),
                                 trailingText: '1.0.0',
                                 onTap: () {
                                   Navigator.of(context).push(
@@ -325,16 +331,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ],
                           ),
-
                           const SizedBox(height: 24),
-
                           SizedBox(
                             width: double.infinity,
                             height: 54,
                             child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.black,
-                                foregroundColor: Colors.white,
+                                backgroundColor: c.primaryBtnBg,
+                                foregroundColor: c.primaryBtnFg,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(18),
@@ -342,7 +346,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                               onPressed: _confirmLogout,
                               child: Text(
-                                'Выйти из аккаунта',
+                                context.tr('logout'),
                                 style: GoogleFonts.geologica(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
@@ -355,7 +359,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             child: TextButton(
                               onPressed: _confirmDeleteAccount,
                               child: Text(
-                                'Удалить аккаунт',
+                                context.tr('delete_account'),
                                 style: GoogleFonts.geologica(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w700,
@@ -391,13 +395,14 @@ class _ProfileBannerPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     final isTop = position == ProfileAvatarPosition.top;
     final isLeft = position == ProfileAvatarPosition.left;
 
     final avatar = Container(
       padding: const EdgeInsets.all(4),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: c.bg,
         shape: BoxShape.circle,
       ),
       child: KovaUserAvatar(user: user, radius: 34),
@@ -432,7 +437,13 @@ class _ProfileBannerPreview extends StatelessWidget {
                       image: MemoryImage(user.bannerBytes!),
                       fit: BoxFit.cover,
                     )
-                  : null,
+                  : (user.bannerType == 'image' &&
+                          user.bannerBg.startsWith('http')
+                      ? DecorationImage(
+                          image: NetworkImage(user.bannerBg),
+                          fit: BoxFit.cover,
+                        )
+                      : null),
             ),
             child: Column(
               crossAxisAlignment: isTop
@@ -462,19 +473,19 @@ class _ProfileBannerPreview extends StatelessWidget {
                   children: [
                     _StatItem(
                       count: user.followersCount,
-                      label: 'Подписчиков',
+                      label: context.tr('followers'),
                       centered: isTop,
                     ),
                     const SizedBox(width: 18),
                     _StatItem(
                       count: user.followingCount,
-                      label: 'Подписок',
+                      label: context.tr('following'),
                       centered: isTop,
                     ),
                     const SizedBox(width: 18),
                     _StatItem(
                       count: artworksCount,
-                      label: 'Публикаций',
+                      label: context.tr('posts'),
                       centered: isTop,
                     ),
                   ],
@@ -482,7 +493,6 @@ class _ProfileBannerPreview extends StatelessWidget {
               ],
             ),
           ),
-
           AnimatedPositioned(
             duration: const Duration(milliseconds: 260),
             curve: Curves.easeOutCubic,
@@ -551,10 +561,11 @@ class _BlackSegmentedControl<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFF3F3F6),
+        color: c.inputBg,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -568,7 +579,7 @@ class _BlackSegmentedControl<T> extends StatelessWidget {
                 curve: Curves.easeOutCubic,
                 padding: const EdgeInsets.symmetric(vertical: 11),
                 decoration: BoxDecoration(
-                  color: isSelected ? Colors.black : Colors.transparent,
+                  color: isSelected ? c.primaryBtnBg : Colors.transparent,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 alignment: Alignment.center,
@@ -577,9 +588,7 @@ class _BlackSegmentedControl<T> extends StatelessWidget {
                   style: GoogleFonts.geologica(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: isSelected
-                        ? Colors.white
-                        : const Color(0xFF6E6E73),
+                    color: isSelected ? c.primaryBtnFg : c.textMuted,
                   ),
                 ),
               ),
@@ -603,7 +612,7 @@ class _SectionTitle extends StatelessWidget {
       style: GoogleFonts.geologica(
         fontSize: 14,
         fontWeight: FontWeight.w800,
-        color: const Color(0xFF8E8E93),
+        color: context.kova.textMuted,
       ),
     );
   }
@@ -618,7 +627,7 @@ class _SettingsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFF5F5F7),
+        color: context.kova.surface,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -645,6 +654,7 @@ class _SettingsTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -654,7 +664,7 @@ class _SettingsTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           child: Row(
             children: [
-              Icon(icon, size: 20, color: Colors.black87),
+              Icon(icon, size: 20, color: c.text),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -665,7 +675,7 @@ class _SettingsTile extends StatelessWidget {
                       style: GoogleFonts.geologica(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w700,
-                        color: Colors.black,
+                        color: c.text,
                       ),
                     ),
                     if (subtitle != null)
@@ -674,7 +684,7 @@ class _SettingsTile extends StatelessWidget {
                         style: GoogleFonts.geologica(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          color: const Color(0xFF8E8E93),
+                          color: c.textMuted,
                         ),
                       ),
                   ],
@@ -686,14 +696,14 @@ class _SettingsTile extends StatelessWidget {
                   style: GoogleFonts.geologica(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF8E8E93),
+                    color: c.textMuted,
                   ),
                 )
               else
-                const Icon(
+                Icon(
                   Iconsax.arrow_right_3_copy,
                   size: 16,
-                  color: Color(0xFFAEAEB2),
+                  color: c.textMuted,
                 ),
             ],
           ),
@@ -718,11 +728,12 @@ class _SettingsSwitchTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: Colors.black87),
+          Icon(icon, size: 20, color: c.text),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -730,13 +741,13 @@ class _SettingsSwitchTile extends StatelessWidget {
               style: GoogleFonts.geologica(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w700,
-                color: Colors.black,
+                color: c.text,
               ),
             ),
           ),
           Switch.adaptive(
             value: value,
-            activeTrackColor: const Color(0xFF7B61FF),
+            activeTrackColor: c.accent,
             onChanged: onChanged,
           ),
         ],

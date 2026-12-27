@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/l10n/kova_l10n.dart';
+import 'package:kova_app/providers/theme_provider.dart';
 import 'package:kova_app/ui/widgets/kova_common.dart';
 
 class PrivacySettingsScreen extends StatelessWidget {
@@ -9,12 +11,13 @@ class PrivacySettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return ListenableBuilder(
       listenable: MockStore.instance,
       builder: (context, _) {
         final store = MockStore.instance;
         return Scaffold(
-          backgroundColor: Colors.white,
+          backgroundColor: c.bg,
           body: SafeArea(
             bottom: false,
             child: Center(
@@ -32,12 +35,12 @@ class PrivacySettingsScreen extends StatelessWidget {
                           ),
                           const SizedBox(width: 12),
                           Text(
-                            'ПРИВАТНОСТЬ',
+                            context.tr('privacy_title'),
                             style: GoogleFonts.geologica(
                               fontSize: 19,
                               fontWeight: FontWeight.w900,
                               letterSpacing: -0.5,
-                              color: Colors.black,
+                              color: c.text,
                             ),
                           ),
                         ],
@@ -49,16 +52,15 @@ class PrivacySettingsScreen extends StatelessWidget {
                         children: [
                           Container(
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF5F5F7),
+                              color: c.surface,
                               borderRadius: BorderRadius.circular(18),
                             ),
                             child: Column(
                               children: [
                                 _PrivacySwitch(
                                   icon: Iconsax.lock_1_copy,
-                                  title: 'Закрытый аккаунт',
-                                  subtitle:
-                                      'Подтверждать новых подписчиков вручную',
+                                  title: context.tr('private_acc'),
+                                  subtitle: context.tr('private_acc_sub'),
                                   value: store.isPrivateAccount,
                                   onChanged: (v) => store.updatePrivacyRemote(
                                     privateAccount: v,
@@ -66,9 +68,8 @@ class PrivacySettingsScreen extends StatelessWidget {
                                 ),
                                 _PrivacySwitch(
                                   icon: Iconsax.message_copy,
-                                  title: 'Комментарии по умолчанию',
-                                  subtitle:
-                                      'Разрешать комментарии на новых артах',
+                                  title: context.tr('comments_default'),
+                                  subtitle: context.tr('comments_default_sub'),
                                   value: store.allowCommentsByDefault,
                                   onChanged: (v) => store.updatePrivacyRemote(
                                     commentsDefault: v,
@@ -76,18 +77,16 @@ class PrivacySettingsScreen extends StatelessWidget {
                                 ),
                                 _PrivacySwitch(
                                   icon: Iconsax.search_normal_1_copy,
-                                  title: 'Показывать в поиске',
-                                  subtitle:
-                                      'Ваш профиль виден другим пользователям',
+                                  title: context.tr('show_in_search'),
+                                  subtitle: context.tr('show_in_search_sub'),
                                   value: store.showInSearch,
                                   onChanged: (v) =>
                                       store.updatePrivacyRemote(inSearch: v),
                                 ),
                                 _PrivacySwitch(
                                   icon: Iconsax.shield_tick_copy,
-                                  title: 'Упоминания от всех',
-                                  subtitle:
-                                      'Разрешить отмечать вас в комментариях',
+                                  title: context.tr('mentions_all'),
+                                  subtitle: context.tr('mentions_all_sub'),
                                   value: store.allowMessagesFromStrangers,
                                   onChanged: (v) => store.updatePrivacyRemote(
                                     messagesFromStrangers: v,
@@ -127,11 +126,12 @@ class _PrivacySwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: Colors.black87),
+          Icon(icon, size: 20, color: c.text),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -142,7 +142,7 @@ class _PrivacySwitch extends StatelessWidget {
                   style: GoogleFonts.geologica(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: Colors.black,
+                    color: c.text,
                   ),
                 ),
                 Text(
@@ -150,7 +150,7 @@ class _PrivacySwitch extends StatelessWidget {
                   style: GoogleFonts.geologica(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: const Color(0xFF8E8E93),
+                    color: c.textMuted,
                   ),
                 ),
               ],
@@ -158,7 +158,7 @@ class _PrivacySwitch extends StatelessWidget {
           ),
           Switch.adaptive(
             value: value,
-            activeTrackColor: const Color(0xFF7B61FF),
+            activeTrackColor: c.accent,
             onChanged: onChanged,
           ),
         ],
@@ -172,8 +172,9 @@ class PolicyScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
       body: SafeArea(
         bottom: false,
         child: Center(
@@ -191,12 +192,12 @@ class PolicyScreen extends StatelessWidget {
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        'ПОЛИТИКА KOVA',
+                        context.tr('policy_title'),
                         style: GoogleFonts.geologica(
                           fontSize: 19,
                           fontWeight: FontWeight.w900,
                           letterSpacing: -0.5,
-                          color: Colors.black,
+                          color: c.text,
                         ),
                       ),
                     ],
@@ -243,10 +244,11 @@ class _PolicyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF5F5F7),
+        color: c.surface,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -257,7 +259,7 @@ class _PolicyCard extends StatelessWidget {
             style: GoogleFonts.geologica(
               fontSize: 15,
               fontWeight: FontWeight.w800,
-              color: Colors.black,
+              color: c.text,
             ),
           ),
           const SizedBox(height: 6),
@@ -266,7 +268,7 @@ class _PolicyCard extends StatelessWidget {
             style: GoogleFonts.geologica(
               fontSize: 13.5,
               fontWeight: FontWeight.w400,
-              color: const Color(0xFF3A3A3C),
+              color: c.textSecondary,
               height: 1.45,
             ),
           ),
@@ -281,8 +283,9 @@ class AboutAppScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
       body: SafeArea(
         bottom: false,
         child: Center(
@@ -300,12 +303,12 @@ class AboutAppScreen extends StatelessWidget {
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        'О ПРИЛОЖЕНИИ',
+                        context.tr('about_title'),
                         style: GoogleFonts.geologica(
                           fontSize: 19,
                           fontWeight: FontWeight.w900,
                           letterSpacing: -0.5,
-                          color: Colors.black,
+                          color: c.text,
                         ),
                       ),
                     ],
@@ -323,10 +326,12 @@ class AboutAppScreen extends StatelessWidget {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(20),
-                            gradient: const LinearGradient(
+                            gradient: LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
-                              colors: [Color(0xFFF4F1FF), Color(0xFFE5DEFF)],
+                              colors: c.isDark
+                                  ? [const Color(0xFF282246), const Color(0xFF1D1836)]
+                                  : [const Color(0xFFF4F1FF), const Color(0xFFE5DEFF)],
                             ),
                           ),
                           child: Text(
@@ -334,7 +339,7 @@ class AboutAppScreen extends StatelessWidget {
                             style: GoogleFonts.geologica(
                               fontSize: 30,
                               fontWeight: FontWeight.w900,
-                              color: const Color(0xFF7B61FF),
+                              color: c.accent,
                             ),
                           ),
                         ),
@@ -344,16 +349,16 @@ class AboutAppScreen extends StatelessWidget {
                           style: GoogleFonts.geologica(
                             fontSize: 24,
                             fontWeight: FontWeight.w900,
-                            color: Colors.black,
+                            color: c.text,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Версия 1.0.0 (Client Preview)',
+                          'v1.0.0',
                           style: GoogleFonts.geologica(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
-                            color: const Color(0xFF8E8E93),
+                            color: c.textMuted,
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -363,7 +368,7 @@ class AboutAppScreen extends StatelessWidget {
                           style: GoogleFonts.geologica(
                             fontSize: 14,
                             fontWeight: FontWeight.w400,
-                            color: const Color(0xFF3A3A3C),
+                            color: c.textSecondary,
                             height: 1.45,
                           ),
                         ),
