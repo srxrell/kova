@@ -2,18 +2,18 @@
 
 A mobile platform for artists without AI-generated content: only human-made works, a clean minimalist feed, and full focus on the art itself.
 
-Target platform — **Android** (Flutter).
+Target platform - **Android** (Flutter).
 
 ---
 
 ## Key Features
 
-- **Feed & Artwork Viewing** — main feed with pagination, full-screen artwork view (`ArtworkDetailScreen`), bookmarking, and deleting your own posts.
-- **Search** — search across artworks and authors (`SearchScreen`).
-- **Publishing** — custom full-screen gallery picker built with `photo_manager` and a post details screen (`PublishDetailsScreen`).
-- **Profiles & Following** — own and other users' profiles, customizable avatar position (left / top / right), editing display name, `username`, avatar, and banner (HEX color or image), and profile privacy (`is_private`).
-- **Bookmarks & Notifications** — dedicated screens for saved works and notifications.
-- **Settings & Session** — automatic JWT session restoration on startup, account info editing, and full clearing of local data on logout.
+- **Feed & Artwork Viewing** - main feed with pagination, full-screen artwork view (`ArtworkDetailScreen`), bookmarking, and deleting your own posts.
+- **Search** - search across artworks and authors (`SearchScreen`).
+- **Publishing** - custom full-screen gallery picker built with `photo_manager` and a post details screen (`PublishDetailsScreen`).
+- **Profiles & Following** - own and other users' profiles, customizable avatar position (left / top / right), editing display name, `username`, avatar, and banner (HEX color or image), and profile privacy (`is_private`).
+- **Bookmarks & Notifications** -dedicated screens for saved works and notifications.
+- **Settings & Session** - automatic JWT session restoration on startup, account info editing, and full clearing of local data on logout.
 
 ---
 
