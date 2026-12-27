@@ -1,17 +1,48 @@
-# kova_app
+<img src="screens/icon_launcher_foreground.png"></img> # KOVA
 
-A new Flutter project.
+Мобильная платформа для художников без ИИ-генераций: только живые работы, чистая минималистичная лента и фокус на самом арте.
 
-## Getting Started
+Целевая платформа — **Android** (Flutter).
 
-This project is a starting point for a Flutter application.
+---
 
-A few resources to get you started if this is your first Flutter project:
+## Основные возможности
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+- **Лента и просмотр работ** — главная лента с пагинацией, полноэкранный просмотр арта (`ArtworkDetailScreen`), сохранение в закладки и удаление своих публикаций.
+- **Поиск** — поиск по работам и авторам (`SearchScreen`).
+- **Публикация** — кастомный фуллскрин-пикер галереи на `photo_manager` и экран деталей публикации (`PublishDetailsScreen`).
+- **Профили и подписки** — свой и чужие профили, настраиваемая позиция аватарки (слева / сверху / справа), редактирование имени, `username`, аватарки и баннера (цвет HEX или изображение), приватность профиля (`is_private`).
+- **Закладки и уведомления** — отдельные экраны для сохранённых работ и уведомлений.
+- **Настройки и сессия** — автоматическое восстановление JWT-сессии при запуске, смена данных аккаунта и полный сброс локальных данных при выходе.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+---
+
+## Стек
+
+- **Framework:** Flutter (Dart, target: Android)
+- **Навигация:** общий `MainShell`
+- **Сеть:** `http` (`KovaApiClient`)
+- **Хранение сессии:** `flutter_secure_storage` (Android Keystore / EncryptedSharedPreferences)
+- **Медиа:** `photo_manager`
+- **UI:** шрифт `Geologica`, иконки `iconsax_flutter`, уведомления `delightful_toast`
+
+---
+
+## Структура ключевых файлов
+
+```text
+lib/
+├── api_config.dart             # Управление базовым URL бэкенда
+├── kova_api_client.dart        # HTTP-клиент, заголовки и проверка HTTPS-схемы
+├── mock_store.dart             # Состояние, безопасное хранение JWT и данных юзера
+├── define_app.dart             # Инициализация и авто-восстановление сессии
+├── main_shell.dart             # Общая навигация и публикация арта
+├── homepage.dart               # Главная лента
+├── search_screen.dart          # Поиск по работам и авторам
+├── saved.dart                  # Закладки
+├── artwork_detail_screen.dart  # Просмотр арта, закладки и удаление
+├── profile_view.dart           # Профиль (свой / чужой) и подписки
+├── edit_profile_screen.dart    # Редактирование профиля, аватара и баннера
+├── auth_screen.dart            # Вход и регистрация
+├── settings.dart               # Настройки и выход
+└── settings_subscreens.dart    # Подэкраны настроек и безопасности аккаунта
