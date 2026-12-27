@@ -192,15 +192,25 @@ class _ProfileViewState extends State<ProfileView> {
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
-                                      child: Text(
-                                        '@${user.username}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: GoogleFonts.geologica(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.w800,
-                                          color: c.text,
-                                        ),
+                                      child: Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              '@${user.username}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: GoogleFonts.geologica(
+                                                fontSize: 18,
+                                                fontWeight: FontWeight.w800,
+                                                color: c.text,
+                                              ),
+                                            ),
+                                          ),
+                                          if (user.isAiSlopMarked) ...[
+                                            const SizedBox(width: 8),
+                                            const _AiSlopBadge(),
+                                          ],
+                                        ],
                                       ),
                                     ),
                                     const SizedBox(width: 8),
@@ -289,21 +299,36 @@ class _ProfileViewState extends State<ProfileView> {
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      user.displayName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      textAlign: isTop
-                                          ? TextAlign.center
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      mainAxisAlignment: isTop
+                                          ? MainAxisAlignment.center
                                           : (isLeft
-                                              ? TextAlign.right
-                                              : TextAlign.left),
-                                      style: GoogleFonts.geologica(
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white,
-                                      ),
+                                              ? MainAxisAlignment.end
+                                              : MainAxisAlignment.start),
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            user.displayName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            textAlign: isTop
+                                                ? TextAlign.center
+                                                : (isLeft ? TextAlign.right : TextAlign.left),
+                                            style: GoogleFonts.geologica(
+                                              fontSize: 22,
+                                              fontWeight: FontWeight.w800,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                        if (user.isAiSlopMarked) ...[
+                                          const SizedBox(width: 8),
+                                          const _AiSlopBadge(),
+                                        ],
+                                      ],
                                     ),
+
                                     Row(
                                       mainAxisAlignment: isTop
                                           ? MainAxisAlignment.center
@@ -490,6 +515,32 @@ class _StatItem extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: col,
+    );
+  }
+}
+
+
+class _AiSlopBadge extends StatelessWidget {
+  const _AiSlopBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: Colors.redAccent.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        'AI SLOP',
+        style: GoogleFonts.geologica(
+          color: Colors.white,
+          fontSize: 10,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.5,
+          height: 1.0,
+        ),
+      ),
     );
   }
 }

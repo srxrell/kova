@@ -22,6 +22,7 @@ class KovaUser {
   int followingCount;
   int artworksCount;
   bool isFollowing;
+  bool isAiSlopMarked;
 
   KovaUser({
     required this.id,
@@ -37,6 +38,7 @@ class KovaUser {
     this.followingCount = 0,
     this.artworksCount = 0,
     this.isFollowing = false,
+    this.isAiSlopMarked = false,
   });
 }
 
@@ -107,6 +109,8 @@ class KovaArtwork {
   bool isSaved;
   final bool allowComments;
   final List<KovaComment> comments;
+  final bool isAiSlopMarked;
+  bool authorIsAiSlopMarked;
 
   KovaArtwork({
     required this.id,
@@ -125,6 +129,8 @@ class KovaArtwork {
     this.isSaved = false,
     this.allowComments = true,
     List<KovaComment>? comments,
+    this.isAiSlopMarked = false,
+    this.authorIsAiSlopMarked = false,
   }) : comments = comments ?? [];
 }
 
@@ -248,6 +254,7 @@ class MockStore extends ChangeNotifier {
     final last = (j['lastname'] ?? '').toString().trim();
     final username = (j['username'] ?? '').toString();
     final full = [first, last].where((s) => s.isNotEmpty).join(' ');
+    
     return KovaUser(
       id: (j['id'] ?? '').toString(),
       displayName: full.isNotEmpty ? full : username,
@@ -260,6 +267,7 @@ class MockStore extends ChangeNotifier {
       followingCount: (j['following_count'] as num?)?.toInt() ?? 0,
       artworksCount: (j['artworks_count'] as num?)?.toInt() ?? 0,
       isFollowing: j['is_following'] == true,
+      isAiSlopMarked: j['is_ai_slop_marked'] == true,
     );
   }
 
@@ -287,6 +295,7 @@ class MockStore extends ChangeNotifier {
           displayName: authorFull.isNotEmpty ? authorFull : authorUsername,
           username: authorUsername,
           avatarUrl: _resolveImageUrl(j['avatar']?.toString()),
+          isAiSlopMarked: j['author_is_ai_slop_marked'] == true,
         ),
       );
     }
@@ -318,6 +327,8 @@ class MockStore extends ChangeNotifier {
       isLiked: j['is_liked'] == true,
       isSaved: isBookmarked,
       allowComments: j['allow_comments'] ?? true,
+      isAiSlopMarked: j['is_ai_slop_marked'] == true,
+      authorIsAiSlopMarked: j['author_is_ai_slop_marked'] == true,
     );
   }
 
@@ -342,10 +353,56 @@ class MockStore extends ChangeNotifier {
       existing.bannerType = user.bannerType;
       existing.bannerBg = user.bannerBg;
       existing.isFollowing = user.isFollowing || existing.isFollowing;
+      existing.isAiSlopMarked = existing.isAiSlopMarked || user.isAiSlopMarked;
     } else {
       users.add(user);
     }
   }
+
+  Future<bool> reportArtworkRemote(String artworkId, String reason) async {
+    final res = await _api.reportArtwork(
+      artworkId: artworkId,
+      reason: reason,
+    );
+    final marked = res['marked'] == true;
+    if (marked) {
+      final idx = artworks.indexWhere((a) => a.id == artworkId);
+      if (idx >= 0) {
+        final art = artworks[idx];
+        final authorId = art.authorId;
+        artworks[idx] = KovaArtwork(
+          id: art.id,
+          title: art.title,
+          description: art.description,
+          aspectRatio: art.aspectRatio,
+          placeholderColor: art.placeholderColor,
+          imageUrl: art.imageUrl,
+          imageBytes: art.imageBytes,
+          authorId: art.authorId,
+          tags: art.tags,
+          externalLink: art.externalLink,
+          likesCount: art.likesCount,
+          commentsCount: art.commentsCount,
+          isLiked: art.isLiked,
+          isSaved: art.isSaved,
+          allowComments: art.allowComments,
+          comments: art.comments,
+          isAiSlopMarked: true,
+          authorIsAiSlopMarked: true,
+        );
+        final uIdx = users.indexWhere((u) => u.id == authorId);
+        if (uIdx >= 0) {
+          users[uIdx].isAiSlopMarked = true;
+        }
+        if (currentUser.id == authorId) {
+          currentUser.isAiSlopMarked = true;
+        }
+        notifyListeners();
+      }
+    }
+    return marked;
+  }
+
 
   Future<bool> tryRestoreSession() async {
     final prefs = await SharedPreferences.getInstance();

@@ -393,6 +393,21 @@ class KovaApiClient {
     return Map<String, dynamic>.from(_decodeResponse(res) as Map);
   }
 
+  Future<Map<String, dynamic>> reportArtwork({
+    required String artworkId,
+    required String reason,
+  }) async {
+    final res = await http
+        .post(
+          _uri('/api/artworks/$artworkId/report'),
+          headers: _headers(jsonBody: true),
+          body: jsonEncode({'reason': reason}),
+        )
+        .timeout(const Duration(seconds: 30));
+    return Map<String, dynamic>.from(_decodeResponse(res) as Map);
+  }
+
+
   Future<List<Map<String, dynamic>>> getBookmarks() async {
     final res = await http
         .get(_uri('/api/bookmarks'), headers: _headers())

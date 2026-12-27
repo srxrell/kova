@@ -165,6 +165,13 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                               onTap: () => _confirmDelete(art),
                             ),
                             const SizedBox(width: 8),
+                          ] else ...[
+                            KovaCircleIconButton(
+                              icon: Iconsax.flag_copy,
+                              iconColor: const Color(0xFFFF3B30),
+                              onTap: () => _showReportSheet(art),
+                            ),
+                            const SizedBox(width: 8),
                           ],
                           KovaCircleIconButton(
                             icon: Iconsax.maximize_4_copy,
@@ -324,15 +331,25 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: [
-                                              Text(
-                                                author.displayName,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: GoogleFonts.geologica(
-                                                  fontSize: 15,
-                                                  fontWeight: FontWeight.w800,
-                                                  color: c.text,
-                                                ),
+                                              Row(
+                                                children: [
+                                                  Flexible(
+                                                    child: Text(
+                                                      author.displayName,
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                      style: GoogleFonts.geologica(
+                                                        fontSize: 15,
+                                                        fontWeight: FontWeight.w800,
+                                                        color: c.text,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  if (author.isAiSlopMarked || art.authorIsAiSlopMarked) ...[
+                                                    const SizedBox(width: 8),
+                                                    const _AiSlopBadge(),
+                                                  ],
+                                                ],
                                               ),
                                               Text(
                                                 '@${author.username}',
@@ -714,7 +731,103 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
       },
     );
   }
+    void _showReportSheet(KovaArtwork art) {
+    final c = context.kova;
+    const reasons = [
+      ('ai_generated', 'AI Generated'),
+      ('nsfw', 'NSFW'),
+      ('stolen_art', 'Stolen Art'),
+      ('spam_or_harassment', 'Spam or harassment'),
+      ('other', 'Other'),
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: c.surface,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: Text(
+                'Пожаловаться на арт',
+                style: GoogleFonts.geologica(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: c.text,
+                ),
+              ),
+            ),
+            for (final (value, label) in reasons)
+              ListTile(
+                title: Text(
+                  label,
+                  style: GoogleFonts.geologica(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: value == 'ai_generated'
+                        ? Colors.redAccent
+                        : c.text,
+                  ),
+                ),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  try {
+                    final marked =
+                        await MockStore.instance.reportArtworkRemote(
+                      art.id,
+                      value,
+                    );
+                    if (!mounted) return;
+                    showKovaToast(
+                      context,
+                      marked ? 'Marked as AI SLOP' : 'Жалоба отправлена',
+                    );
+                  } catch (e) {
+                    if (!mounted) return;
+                    showKovaToast(context, 'Не удалось отправить: $e');
+                  }
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
 }
+
+class _AiSlopBadge extends StatelessWidget {
+  const _AiSlopBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: Colors.redAccent.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        'AI SLOP',
+        style: GoogleFonts.geologica(
+          color: Colors.white,
+          fontSize: 10,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.5,
+          height: 1.0,
+        ),
+      ),
+    );
+  }
+}
+
 
 class _ActionPillButton extends StatelessWidget {
   final IconData icon;
