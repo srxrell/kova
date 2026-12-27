@@ -17,12 +17,6 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  bool _notifyLikes = true;
-  bool _notifyFollows = true;
-  bool _notifyComments = true;
-  bool _hideNsfw = true;
-  int _themeModeIndex = 0;
-
   void _clearCache() {
     PaintingBinding.instance.imageCache.clear();
     PaintingBinding.instance.imageCache.clearLiveImages();
@@ -254,30 +248,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               _SettingsSwitchTile(
                                 icon: Iconsax.heart_copy,
                                 title: 'Лайки',
-                                value: _notifyLikes,
+                                value: store.notifyLikes,
                                 onChanged: (v) =>
-                                    setState(() => _notifyLikes = v),
+                                    store.updateSettingsRemote(likes: v),
                               ),
                               _SettingsSwitchTile(
                                 icon: Iconsax.user_add_copy,
                                 title: 'Новые подписчики',
-                                value: _notifyFollows,
+                                value: store.notifyFollows,
                                 onChanged: (v) =>
-                                    setState(() => _notifyFollows = v),
+                                    store.updateSettingsRemote(follows: v),
                               ),
                               _SettingsSwitchTile(
                                 icon: Iconsax.message_copy,
                                 title: 'Комментарии',
-                                value: _notifyComments,
+                                value: store.notifyComments,
                                 onChanged: (v) =>
-                                    setState(() => _notifyComments = v),
+                                    store.updateSettingsRemote(comments: v),
                               ),
                               _SettingsSwitchTile(
                                 icon: Iconsax.eye_slash_copy,
                                 title: 'Скрывать NSFW / 18+',
-                                value: _hideNsfw,
+                                value: store.hideNsfw,
                                 onChanged: (v) =>
-                                    setState(() => _hideNsfw = v),
+                                    store.updateSettingsRemote(nsfw: v),
                               ),
                             ],
                           ),
@@ -286,9 +280,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           const _SectionTitle(title: 'Внешний вид'),
                           const SizedBox(height: 10),
                           _BlackSegmentedControl<int>(
-                            selected: _themeModeIndex,
-                            onChanged: (v) {
-                              setState(() => _themeModeIndex = v);
+                            selected: store.themeModeIndex,
+                            onChanged: (v) async {
+                              await store.updateSettingsRemote(themeIndex: v);
+                              if (!context.mounted) return;
                               const names = ['Светлая', 'Тёмная', 'Системная'];
                               showKovaToast(
                                 context,

@@ -149,6 +149,22 @@ class MockStore extends ChangeNotifier {
   bool allowCommentsByDefault = true;
   bool showInSearch = true;
   bool allowMessagesFromStrangers = true;
+  bool notifyLikes = true;
+  bool notifyFollows = true;
+  bool notifyComments = true;
+  bool hideNsfw = true;
+  int themeModeIndex = 0;
+
+  ThemeMode get themeMode {
+    switch (themeModeIndex) {
+      case 1:
+        return ThemeMode.dark;
+      case 2:
+        return ThemeMode.system;
+      default:
+        return ThemeMode.light;
+    }
+  }
 
   KovaUser currentUser = KovaUser(
     id: 'me',
@@ -419,6 +435,23 @@ class MockStore extends ChangeNotifier {
     currentUser = parsed;
     isPrivateAccount = data['isprivate'] == true;
     avatarPosition = _parseAvatarPosition(data['avatar_position']?.toString());
+    notifyLikes = data['notify_likes'] ?? true;
+    notifyFollows = data['notify_follows'] ?? true;
+    notifyComments = data['notify_comments'] ?? true;
+    hideNsfw = data['hide_nsfw'] ?? true;
+    allowCommentsByDefault = data['allow_comments_default'] ?? true;
+    showInSearch = data['show_in_search'] ?? true;
+    allowMessagesFromStrangers = data['allow_mentions'] ?? true;
+    switch ((data['theme_mode'] ?? 'light').toString()) {
+      case 'dark':
+        themeModeIndex = 1;
+        break;
+      case 'system':
+        themeModeIndex = 2;
+        break;
+      default:
+        themeModeIndex = 0;
+    }
   }
 
   Future<void> fetchMe() async {
@@ -839,18 +872,68 @@ class MockStore extends ChangeNotifier {
     bool? inSearch,
     bool? messagesFromStrangers,
   }) async {
-    if (privateAccount != null) {
-      isPrivateAccount = privateAccount;
-      notifyListeners();
-      final updated = await _api.updateMe(isPrivate: privateAccount);
-      _applyMeJson(updated);
-    }
+    if (privateAccount != null) isPrivateAccount = privateAccount;
     if (commentsDefault != null) allowCommentsByDefault = commentsDefault;
     if (inSearch != null) showInSearch = inSearch;
     if (messagesFromStrangers != null) {
       allowMessagesFromStrangers = messagesFromStrangers;
     }
     notifyListeners();
+
+    final updated = await _api.updateMe(
+      isPrivate: privateAccount,
+      allowCommentsDefault: commentsDefault,
+      showInSearch: inSearch,
+      allowMentions: messagesFromStrangers,
+    );
+    _applyMeJson(updated);
+    notifyListeners();
+  }
+
+  Future<void> updateSettingsRemote({
+    bool? likes,
+    bool? follows,
+    bool? comments,
+    bool? nsfw,
+    int? themeIndex,
+  }) async {
+    if (likes != null) notifyLikes = likes;
+    if (follows != null) notifyFollows = follows;
+    if (comments != null) notifyComments = comments;
+    if (nsfw != null) hideNsfw = nsfw;
+    if (themeIndex != null) themeModeIndex = themeIndex;
+    notifyListeners();
+
+    String? modeStr;
+    if (themeIndex != null) {
+      modeStr = themeIndex == 1 ? 'dark' : (themeIndex == 2 ? 'system' : 'light');
+    }
+
+    final updated = await _api.updateMe(
+      notifyLikes: likes,
+      notifyFollows: follows,
+      notifyComments: comments,
+      hideNsfw: nsfw,
+      themeMode: modeStr,
+    );
+    _applyMeJson(updated);
+    notifyListeners();
+  }
+
+  Future<void> forgotPasswordRemote(String emailInput) async {
+    await _api.forgotPassword(emailInput.trim());
+  }
+
+  Future<void> resetPasswordRemote({
+    required String emailInput,
+    required String code,
+    required String newPassword,
+  }) async {
+    await _api.resetPassword(
+      email: emailInput.trim(),
+      code: code.trim(),
+      newPassword: newPassword,
+    );
   }
 
   Future<void> fetchNotifications() async {

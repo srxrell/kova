@@ -19,39 +19,46 @@ class _AppState extends State<App> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: defaultUiTheme,
-      home: FutureBuilder<bool>(
-        future: _sessionFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Scaffold(
-              backgroundColor: Colors.white,
-              body: Center(
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: Color(0xFF7B61FF),
-                ),
-              ),
-            );
-          }
-
-          if (snapshot.data == true) {
-            return const MainShell();
-          }
-
-          return Builder(
-            builder: (innerContext) => WelcomeScreen(
-              onStart: () {
-                Navigator.of(innerContext).pushReplacement(
-                  kovaRoute(const AuthScreen()),
+    return ListenableBuilder(
+      listenable: MockStore.instance,
+      builder: (context, _) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: defaultUiTheme,
+          darkTheme: darkUiTheme,
+          themeMode: MockStore.instance.themeMode,
+          home: FutureBuilder<bool>(
+            future: _sessionFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Scaffold(
+                  backgroundColor: Colors.white,
+                  body: Center(
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: Color(0xFF7B61FF),
+                    ),
+                  ),
                 );
-              },
-            ),
-          );
-        },
-      ),
+              }
+
+              if (snapshot.data == true) {
+                return const MainShell();
+              }
+
+              return Builder(
+                builder: (innerContext) => WelcomeScreen(
+                  onStart: () {
+                    Navigator.of(innerContext).pushReplacement(
+                      kovaRoute(const AuthScreen()),
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }

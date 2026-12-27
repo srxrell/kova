@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:kova_app/data/mock_store.dart';
 import 'package:photo_manager/photo_manager.dart';
 
 class PublishArtworkPayload {
@@ -496,7 +497,7 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
   final _tagController = TextEditingController();
 
   final List<String> _tags = [];
-  bool _allowComments = true;
+  bool _allowComments = MockStore.instance.allowCommentsByDefault;
   bool _isPublishing = false;
 
   @override

@@ -99,6 +99,36 @@ class KovaApiClient {
     return Map<String, dynamic>.from(_decodeResponse(res) as Map);
   }
 
+  Future<void> forgotPassword(String email) async {
+    final res = await http
+        .post(
+          _uri('/api/auth/forgot-password'),
+          headers: _headers(jsonBody: true),
+          body: jsonEncode({'email': email}),
+        )
+        .timeout(const Duration(seconds: 30));
+    _decodeResponse(res);
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    final res = await http
+        .post(
+          _uri('/api/auth/reset-password'),
+          headers: _headers(jsonBody: true),
+          body: jsonEncode({
+            'email': email,
+            'code': code,
+            'new_password': newPassword,
+          }),
+        )
+        .timeout(const Duration(seconds: 30));
+    _decodeResponse(res);
+  }
+
   Future<Map<String, dynamic>> getMe() async {
     final res = await http
         .get(_uri('/api/me'), headers: _headers())
@@ -113,6 +143,14 @@ class KovaApiClient {
     String? bio,
     bool? isPrivate,
     String? avatarPosition,
+    bool? notifyLikes,
+    bool? notifyFollows,
+    bool? notifyComments,
+    bool? hideNsfw,
+    bool? allowCommentsDefault,
+    bool? showInSearch,
+    bool? allowMentions,
+    String? themeMode,
   }) async {
     final body = <String, dynamic>{};
     if (username != null) body['username'] = username;
@@ -121,6 +159,16 @@ class KovaApiClient {
     if (bio != null) body['bio'] = bio;
     if (isPrivate != null) body['isprivate'] = isPrivate;
     if (avatarPosition != null) body['avatar_position'] = avatarPosition;
+    if (notifyLikes != null) body['notify_likes'] = notifyLikes;
+    if (notifyFollows != null) body['notify_follows'] = notifyFollows;
+    if (notifyComments != null) body['notify_comments'] = notifyComments;
+    if (hideNsfw != null) body['hide_nsfw'] = hideNsfw;
+    if (allowCommentsDefault != null) {
+      body['allow_comments_default'] = allowCommentsDefault;
+    }
+    if (showInSearch != null) body['show_in_search'] = showInSearch;
+    if (allowMentions != null) body['allow_mentions'] = allowMentions;
+    if (themeMode != null) body['theme_mode'] = themeMode;
 
     final res = await http
         .patch(

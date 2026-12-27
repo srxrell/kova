@@ -4,6 +4,7 @@ import 'package:delightful_toast/toast/utils/enums.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/ui/screens/forgot_password_screen.dart';
 import 'package:kova_app/ui/screens/main_shell.dart';
 import 'package:kova_app/ui/widgets/kova_glow_background.dart';
 import 'package:kova_app/ui/widgets/kova_route.dart';
@@ -258,6 +259,29 @@ class _AuthScreenState extends State<AuthScreen> {
                       onPressed: _isLoading ? null : _submit,
                       loading: _isLoading,
                     ),
+                    if (_isLogin) ...[
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _isLoading
+                              ? null
+                              : () {
+                                  Navigator.of(context).push(
+                                    kovaRoute(const ForgotPasswordScreen()),
+                                  );
+                                },
+                          child: Text(
+                            'Забыли пароль?',
+                            style: GoogleFonts.geologica(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF7B61FF),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
