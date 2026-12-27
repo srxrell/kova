@@ -23,9 +23,7 @@ class _AppState extends State<App> {
         builder: (innerContext) => WelcomeScreen(
           onStart: () {
             Navigator.of(innerContext).pushReplacement(
-              kovaRoute(WelcomeScreen(onStart: () => {
-                Navigator.of(context).push(kovaRoute(AuthScreen()))
-              },)),
+              kovaRoute(AuthScreen()),
             );
           },
         ),

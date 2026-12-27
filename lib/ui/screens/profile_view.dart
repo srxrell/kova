@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:kova_app/ui/screens/homepage.dart';
+import 'package:kova_app/ui/screens/notifications.dart';
+import 'package:kova_app/ui/screens/saved.dart';
 
 class ProfileView extends StatefulWidget {
   final String displayName;
@@ -28,7 +31,6 @@ class ProfileView extends StatefulWidget {
 }
 
 class _ProfileViewState extends State<ProfileView> {
-  // Временные пропорции карточек для вёрстки (потом заменишь на реальные арты с бэка)
   final List<double> _mockRatios = const [0.85, 1.3, 0.9, 0.72, 1.1, 1.4];
 
   Color _parseHexColor(String hex) {
@@ -41,8 +43,50 @@ class _ProfileViewState extends State<ProfileView> {
 
   @override
   Widget build(BuildContext context) {
+    final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
     return Scaffold(
+      key: _scaffoldKey,
+      endDrawer:  Padding(
+        padding: EdgeInsets.all(10),
+        child: Drawer(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: EdgeInsets.only(top: 30, left: 15),
+                child: Text("Опции", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              ),
+              Expanded(
+                child: ListView(
+                  children: [
+                    ListTile(
+                      title: Text("Настройки"),
+                      trailing: Icon(Iconsax.setting),
+                      onTap: (){},
+                    ),
+                    ListTile(
+                      title: Text("Политика"),
+                      trailing: Icon(Iconsax.security),
+                      onTap: (){},
+                    )
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
       backgroundColor: Colors.white,
+      bottomNavigationBar: _BottomNavBar(
+        selectedIndex: 3, // индекс вкладки профиля
+        onTap: (index) {
+          if (index == 0) {
+            Navigator.of(context).pop(); // вернуться в ленту
+          }
+          // index == 1 -> загрузка арта
+          // index == 2 -> закладки
+        },
+      ),
       body: SafeArea(
         bottom: false,
         child: Center(
@@ -68,12 +112,17 @@ class _ProfileViewState extends State<ProfileView> {
                         const Spacer(),
                         _CircleIconButton(
                           icon: Iconsax.notification_bing_copy,
-                          onTap: () {},
+                          onTap: () {
+                            Navigator.of(context).push(MaterialPageRoute(builder: (context) => NotificationsScreen()));
+                          },
                         ),
                         const SizedBox(width: 8),
                         _CircleIconButton(
                           icon: Iconsax.textalign_right_copy,
-                          onTap: () {},
+                          onTap: () {
+                            // showDrawer
+                            _scaffoldKey.currentState?.openEndDrawer();
+                          },
                         ),
                       ],
                     ),
@@ -98,9 +147,9 @@ class _ProfileViewState extends State<ProfileView> {
                                 : const Color(0xFF8372F8),
                             image: widget.bannerType == 'image'
                                 ? DecorationImage(
-                                    image: NetworkImage(widget.bannerBg),
-                                    fit: BoxFit.cover,
-                                  )
+                              image: NetworkImage(widget.bannerBg),
+                              fit: BoxFit.cover,
+                            )
                                 : null,
                           ),
                           child: Column(
@@ -131,7 +180,7 @@ class _ProfileViewState extends State<ProfileView> {
                                   const SizedBox(width: 18),
                                   _StatItem(
                                     count: widget.artworksCount,
-                                    label: 'Артов',
+                                    label: 'Публикаций',
                                   ),
                                 ],
                               ),
@@ -157,10 +206,10 @@ class _ProfileViewState extends State<ProfileView> {
                                   : null,
                               child: widget.avatarUrl == null
                                   ? const Icon(
-                                      Iconsax.user_copy,
-                                      size: 28,
-                                      color: Color(0xFF8E8E93),
-                                    )
+                                Iconsax.user_copy,
+                                size: 28,
+                                color: Color(0xFF8E8E93),
+                              )
                                   : null,
                             ),
                           ),
@@ -267,6 +316,60 @@ class _CircleIconButton extends StatelessWidget {
           width: 42,
           height: 42,
           child: Icon(icon, size: 20, color: Colors.black87),
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomNavBar extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onTap;
+
+  const _BottomNavBar({
+    required this.selectedIndex,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final icons = [
+      Iconsax.home_2_copy,
+      Iconsax.camera_copy,
+      Iconsax.bookmark_2_copy,
+      Iconsax.profile_circle_copy,
+    ];
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: List.generate(icons.length, (i) {
+              final active = i == selectedIndex;
+              return IconButton(
+                onPressed: () {
+                  if(i==3){
+                    Navigator.of(context).push(MaterialPageRoute(builder: (context) => ProfileView()));
+                  } else if (i==2) {
+                    Navigator.of(context).push(MaterialPageRoute(builder: (context) => SavedScreen()));
+                  } else if (i==0) {
+                    Navigator.of(context).push(MaterialPageRoute(builder: (context) => FeedScreen()));
+                  }
+                },
+                icon: Icon(
+                  icons[i],
+                  size: 26,
+                  color: active ? Colors.black : const Color(0xFF8E8E93),
+                ),
+              );
+            }),
+          ),
         ),
       ),
     );

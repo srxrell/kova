@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:kova_app/ui/screens/notifications.dart';
+import 'package:kova_app/ui/screens/profile_view.dart';
+import 'package:kova_app/ui/screens/saved.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({super.key});
@@ -92,7 +95,9 @@ class _FeedScreenState extends State<FeedScreen> {
                       const Spacer(),
                       _CircleIconButton(
                         icon: Iconsax.notification_bing_copy,
-                        onTap: () {},
+                        onTap: () {
+                          Navigator.of(context).push(MaterialPageRoute(builder: (context) => NotificationsScreen()));
+                        },
                       ),
                       const SizedBox(width: 8),
                       _CircleIconButton(
@@ -284,7 +289,13 @@ class _BottomNavBar extends StatelessWidget {
             children: List.generate(icons.length, (i) {
               final active = i == selectedIndex;
               return IconButton(
-                onPressed: () => onTap(i),
+                onPressed: () => {
+                  if(i==3){
+                    Navigator.of(context).push(MaterialPageRoute(builder: (context) => ProfileView()))
+                  } else if (i==2) {
+                    Navigator.of(context).push(MaterialPageRoute(builder: (context) => SavedScreen()))
+                  }
+                },
                 icon: Icon(
                   icons[i],
                   size: 26,

@@ -1,10 +1,15 @@
+import 'package:delightful_toast/delight_toast.dart';
+import 'package:delightful_toast/toast/components/toast_card.dart';
+import 'package:delightful_toast/toast/utils/enums.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:kova_app/ui/screens/homepage.dart';
 import 'package:kova_app/ui/widgets/kova_glow_background.dart';
 
 class AuthScreen extends StatefulWidget {
   final Future<void> Function(String email, String password)? onLogin;
-  final Future<void> Function(String username, String email, String password)? onRegister;
+  final Future<void> Function(String username, String email, String password)?
+      onRegister;
 
   const AuthScreen({
     super.key,
@@ -38,15 +43,40 @@ class _AuthScreenState extends State<AuthScreen> {
     });
   }
 
+  void _showToast(String message) {
+    DelightToastBar(
+      position: DelightSnackbarPosition.top,
+      autoDismiss: true,
+      snackbarDuration: const Duration(milliseconds: 2800),
+      animationDuration: const Duration(milliseconds: 350),
+      builder: (context) => ToastCard(
+        color: Colors.white,
+        leading: const Icon(
+          Icons.info_outline_rounded,
+          color: Color(0xFF7B61FF),
+          size: 24,
+        ),
+        title: Text(
+          message,
+          style: GoogleFonts.geologica(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFF1A1625),
+          ),
+        ),
+      ),
+    ).show(context);
+  }
+
   Future<void> _submit() async {
     final email = _emailController.text.trim();
     final password = _passwordController.text;
     final username = _usernameController.text.trim();
 
-    if (email.isEmpty || password.length < 6 || (!_isLogin && username.isEmpty)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Заполните все поля (пароль от 6 символов)')),
-      );
+    if (email.isEmpty ||
+        password.length < 6 ||
+        (!_isLogin && username.isEmpty)) {
+      _showToast('Заполните все поля (пароль от 6 символов)');
       return;
     }
 
@@ -60,6 +90,8 @@ class _AuthScreenState extends State<AuthScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+
+    Navigator.of(context).push(MaterialPageRoute(builder: (context) => FeedScreen()));
   }
 
   Widget _buildInput({
@@ -86,7 +118,8 @@ class _AuthScreenState extends State<AuthScreen> {
         ),
         filled: true,
         fillColor: const Color(0xFFF3F3F6),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
