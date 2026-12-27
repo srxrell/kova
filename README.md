@@ -1,4 +1,4 @@
-<img src="screens/icon_launcher_foreground.png"></img> # KOVA
+<img src="screens/icon_launcher_foreground.png" width="32px" height="32px"></img> # KOVA
 
 Мобильная платформа для художников без ИИ-генераций: только живые работы, чистая минималистичная лента и фокус на самом арте.
 
