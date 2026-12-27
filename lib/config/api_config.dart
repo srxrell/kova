@@ -7,7 +7,7 @@ class ApiConfig {
   ///
   /// Для теста на реальном телефоне по Wi-Fi впиши локальный IP ПК:
   /// static const String customBaseUrl = 'http://192.168.100.10:8080';
-  static const String customBaseUrl = '';
+  static const String customBaseUrl = 'https://kova-backend-3nk8.onrender.com';
 
   static String get baseUrl {
     if (customBaseUrl.isNotEmpty) {

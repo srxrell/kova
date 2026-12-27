@@ -1,6 +1,6 @@
 {
-    "name": "kova_app",
-    "short_name": "kova_app",
+    "name": "Kova",
+    "short_name": "Kova",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

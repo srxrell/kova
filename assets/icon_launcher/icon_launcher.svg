@@ -1,0 +1,19 @@
+<svg width="225" height="225" viewBox="0 0 225 225" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_34_67)">
+<rect width="225" height="225" rx="57" fill="#ECEBFF"/>
+<g filter="url(#filter0_f_34_67)">
+<rect x="103.545" y="53" width="85.5289" height="85.5289" rx="15" transform="rotate(36.226 103.545 53)" fill="#8A84FF" fill-opacity="0.45"/>
+</g>
+<path d="M54.792 158V68.4H80.648V101.552L106.632 68.4H139.016L105.608 110L142.856 158H109.704L88.584 129.456L80.648 138.032V158H54.792ZM161.2 159.92C157.189 159.92 153.691 158.661 150.704 156.144C147.717 153.584 146.224 150.107 146.224 145.712C146.224 142.725 146.907 140.165 148.272 138.032C149.637 135.899 151.451 134.256 153.712 133.104C156.016 131.952 158.512 131.376 161.2 131.376C165.253 131.376 168.752 132.656 171.696 135.216C174.683 137.733 176.176 141.232 176.176 145.712C176.176 148.656 175.472 151.195 174.064 153.328C172.699 155.461 170.885 157.083 168.624 158.192C166.363 159.344 163.888 159.92 161.2 159.92Z" fill="#17162D"/>
+</g>
+<defs>
+<filter id="filter0_f_34_67" x="-1.53607" y="-1.53607" width="228.613" height="228.613" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="30.25" result="effect1_foregroundBlur_34_67"/>
+</filter>
+<clipPath id="clip0_34_67">
+<rect width="225" height="225" rx="57" fill="white"/>
+</clipPath>
+</defs>
+</svg>
