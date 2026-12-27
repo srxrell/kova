@@ -23,6 +23,7 @@ class KovaUser {
   int artworksCount;
   bool isFollowing;
   bool isAiSlopMarked;
+  ProfileAvatarPosition avatarPosition;
 
   KovaUser({
     required this.id,
@@ -39,6 +40,7 @@ class KovaUser {
     this.artworksCount = 0,
     this.isFollowing = false,
     this.isAiSlopMarked = false,
+    this.avatarPosition = ProfileAvatarPosition.right,
   });
 }
 
@@ -268,6 +270,7 @@ class MockStore extends ChangeNotifier {
       artworksCount: (j['artworks_count'] as num?)?.toInt() ?? 0,
       isFollowing: j['is_following'] == true,
       isAiSlopMarked: j['is_ai_slop_marked'] == true,
+      avatarPosition: _parseAvatarPosition(j['avatar_position']?.toString()),
     );
   }
 
@@ -297,6 +300,7 @@ class MockStore extends ChangeNotifier {
           avatarUrl: _resolveImageUrl(j['avatar']?.toString()),
           isAiSlopMarked: j['author_is_ai_slop_marked'] == true,
         ),
+        overwriteBanner: false,
       );
     }
 
@@ -332,7 +336,7 @@ class MockStore extends ChangeNotifier {
     );
   }
 
-  void _upsertUser(KovaUser user) {
+    void _upsertUser(KovaUser user, {bool overwriteBanner = true}) {
     if (user.id == currentUser.id) return;
     final idx = users.indexWhere((u) => u.id == user.id);
     if (idx >= 0) {
@@ -350,14 +354,18 @@ class MockStore extends ChangeNotifier {
       if (user.artworksCount > 0 || existing.artworksCount == 0) {
         existing.artworksCount = user.artworksCount;
       }
-      existing.bannerType = user.bannerType;
-      existing.bannerBg = user.bannerBg;
+      if (overwriteBanner) {
+        existing.bannerType = user.bannerType;
+        existing.bannerBg = user.bannerBg;
+        existing.avatarPosition = user.avatarPosition;
+      }
       existing.isFollowing = user.isFollowing || existing.isFollowing;
       existing.isAiSlopMarked = existing.isAiSlopMarked || user.isAiSlopMarked;
     } else {
       users.add(user);
     }
   }
+
 
   Future<bool> reportArtworkRemote(String artworkId, String reason) async {
     final res = await _api.reportArtwork(

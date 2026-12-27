@@ -53,7 +53,7 @@ class _ProfileViewState extends State<ProfileView> {
         final artworks = store.artworksByAuthor(user.id);
         final pos = widget.isOwnProfile
             ? store.avatarPosition
-            : ProfileAvatarPosition.right;
+            : user.avatarPosition;
 
         final isTop = pos == ProfileAvatarPosition.top;
         final isLeft = pos == ProfileAvatarPosition.left;
