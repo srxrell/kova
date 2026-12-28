@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
 import 'package:photo_manager/photo_manager.dart';
+import 'package:image_picker/image_picker.dart';
 
 class PublishArtworkPayload {
   final Uint8List imageBytes;
@@ -40,8 +41,21 @@ class PublishGalleryPickerScreen extends StatefulWidget {
       _PublishGalleryPickerScreenState();
 }
 
-class _PublishGalleryPickerScreenState
-    extends State<PublishGalleryPickerScreen> {
+class _PublishGalleryPickerScreenState extends State<PublishGalleryPickerScreen> {
+  final ImagePicker _imagePicker = ImagePicker();
+
+  Future<void> _pickWebImage() async {
+    final XFile? file = await _imagePicker.pickImage(
+          source: ImageSource.gallery,
+          imageQuality: 95,
+    );
+    if (file == null) return;
+        final bytes = await file.readAsBytes();
+    if (!mounted) return;
+      setState(() {
+          _selectedPreviewBytes = bytes;
+        });
+  }
   final ScrollController _scrollController = ScrollController();
 
   final List<AssetEntity> _assets = [];
@@ -125,15 +139,19 @@ class _PublishGalleryPickerScreenState
   }
 
   Future<void> _goToDetails() async {
-    if (_selectedAsset == null) return;
-
-    final bytes = await _selectedAsset!.originBytes;
+    Uint8List? bytes;
+    if (kIsWeb) {
+      bytes = _selectedPreviewBytes;
+    } else {
+      if (_selectedAsset == null) return;
+      bytes = await _selectedAsset!.originBytes;
+    }
     if (bytes == null || !mounted) return;
 
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => PublishDetailsScreen(
-          imageBytes: bytes,
+          imageBytes: bytes!,
           onPublish: widget.onPublish,
         ),
       ),
@@ -142,6 +160,7 @@ class _PublishGalleryPickerScreenState
 
   @override
   Widget build(BuildContext context) {
+    final bool canProceed = kIsWeb ? _selectedPreviewBytes != null : _selectedAsset != null;
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
@@ -172,9 +191,7 @@ class _PublishGalleryPickerScreenState
                       const Spacer(),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: _selectedAsset != null || kIsWeb
-                              ? const Color(0xFF7B61FF)
-                              : const Color(0xFF1F1F24),
+                          backgroundColor: canProceed ? const Color(0xFF7B61FF) : const Color(0xFF1F1F24),
                           foregroundColor: Colors.white,
                           elevation: 0,
                           padding: const EdgeInsets.symmetric(
@@ -185,7 +202,7 @@ class _PublishGalleryPickerScreenState
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        onPressed: _selectedAsset != null ? _goToDetails : null,
+                        onPressed: canProceed ? _goToDetails : null,
                         child: Text(
                           'Далее',
                           style: GoogleFonts.geologica(
@@ -373,7 +390,7 @@ class _PublishGalleryPickerScreenState
         padding: const EdgeInsets.symmetric(horizontal: 28),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
+          padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
           decoration: BoxDecoration(
             color: const Color(0xFF141416),
             borderRadius: BorderRadius.circular(28),
@@ -382,28 +399,67 @@ class _PublishGalleryPickerScreenState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Iconsax.gallery_add_copy,
-                size: 44,
-                color: Color(0xFF7B61FF),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'В браузере галерея недоступна',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.geologica(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
+              if (_selectedPreviewBytes != null) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: Image.memory(
+                      _selectedPreviewBytes!,
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'На Android/iOS здесь отобразятся все ваши фото из галереи. Для Chrome подключи image_picker.',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.geologica(
-                  fontSize: 13,
-                  color: const Color(0xFF8E8E93),
+                const SizedBox(height: 20),
+              ] else ...[
+                const Icon(
+                  Iconsax.gallery_add_copy,
+                  size: 44,
+                  color: Color(0xFF7B61FF),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Выберите арт для загрузки',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.geologica(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Поддерживаются изображения из галереи или с компьютера.',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.geologica(
+                    fontSize: 13,
+                    color: const Color(0xFF8E8E93),
+                  ),
+                ),
+                const SizedBox(height: 20),
+              ],
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF7B61FF),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 22,
+                    vertical: 14,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                onPressed: _pickWebImage,
+                icon: const Icon(Iconsax.gallery_copy, size: 18),
+                label: Text(
+                  _selectedPreviewBytes == null ? 'Выбрать файл' : 'Выбрать другой',
+                  style: GoogleFonts.geologica(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -412,6 +468,7 @@ class _PublishGalleryPickerScreenState
       ),
     );
   }
+
 }
 
 class _AssetThumb extends StatefulWidget {
