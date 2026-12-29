@@ -55,6 +55,12 @@ class KovaApiClient {
       return jsonDecode(utf8.decode(res.bodyBytes));
     }
     var text = utf8.decode(res.bodyBytes).trim();
+    if (text.contains('ai_generated_image_not_allowed')) {
+      throw ApiException(res.statusCode, KovaL10n.t('ai_image_blocked'));
+    }
+    if (text.contains('account is marked as AI SLOP')) {
+      throw ApiException(res.statusCode, KovaL10n.t('ai_slop_account_blocked'));
+    }
     if (text.length > 180) {
       text = '${text.substring(0, 180)}...';
     }
@@ -313,6 +319,13 @@ class KovaApiClient {
         .timeout(const Duration(seconds: 30));
     final list = _decodeResponse(res) as List;
     return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<Map<String, dynamic>> getArtworkById(String artworkId) async {
+    final res = await http
+        .get(_uri('/api/artworks/$artworkId'), headers: _headers())
+        .timeout(const Duration(seconds: 30));
+    return Map<String, dynamic>.from(_decodeResponse(res) as Map);
   }
 
   Future<List<Map<String, dynamic>>> searchArtworks(String query) async {

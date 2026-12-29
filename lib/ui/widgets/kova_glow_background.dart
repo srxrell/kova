@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kova_app/providers/theme_provider.dart';
 
 class KovaGlowBackground extends StatelessWidget {
   final Widget child;
@@ -7,21 +8,26 @@ class KovaGlowBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
+    final topGlow = c.isDark ? const Color(0xFF231D3D) : const Color(0xFFDCD3FF);
+    final bottomGlow = c.isDark ? const Color(0xFF1D1833) : const Color(0xFFE6DCFF);
+    final transparentBg = c.bg.withValues(alpha: 0);
+
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: c.bg,
         gradient: RadialGradient(
-          center: Alignment(-0.85, -0.9),
+          center: const Alignment(-0.85, -0.9),
           radius: 0.9,
-          colors: [Color(0xFFDCD3FF), Color(0x00FFFFFF)],
+          colors: [topGlow, transparentBg],
         ),
       ),
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: RadialGradient(
-            center: Alignment(0.85, 0.95),
+            center: const Alignment(0.85, 0.95),
             radius: 0.95,
-            colors: [Color(0xFFE6DCFF), Color(0x00FFFFFF)],
+            colors: [bottomGlow, transparentBg],
           ),
         ),
         child: SafeArea(

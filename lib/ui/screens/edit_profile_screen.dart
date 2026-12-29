@@ -220,13 +220,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 children: [
                                   Container(
                                     padding: const EdgeInsets.all(4),
-                                    decoration: const BoxDecoration(
-                                      color: Colors.white,
+                                    decoration: BoxDecoration(
+                                      color: context.kova.bg,
                                       shape: BoxShape.circle,
                                     ),
                                     child: CircleAvatar(
                                       radius: 34,
-                                      backgroundColor: const Color(0xFFE5E5EA),
+                                      backgroundColor: context.kova.surface,
                                       backgroundImage: !_clearAvatar &&
                                               _avatarBytes != null
                                           ? MemoryImage(_avatarBytes!)
@@ -252,17 +252,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                       width: 26,
                                       height: 26,
                                       decoration: BoxDecoration(
-                                        color: Colors.black,
+                                        color: context.kova.primaryBtnBg,
                                         shape: BoxShape.circle,
                                         border: Border.all(
-                                          color: Colors.white,
+                                          color: context.kova.bg,
                                           width: 2,
                                         ),
                                       ),
-                                      child: const Icon(
+                                      child: Icon(
                                         Iconsax.camera_copy,
                                         size: 13,
-                                        color: Colors.white,
+                                        color: context.kova.primaryBtnFg,
                                       ),
                                     ),
                                   ),
@@ -350,7 +350,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF3F3F6),
+                          color: context.kova.inputBg,
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Row(
@@ -400,7 +400,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: isSelected
-                                        ? Colors.black
+                                        ? context.kova.text
                                         : Colors.transparent,
                                     width: 2.5,
                                   ),
@@ -432,8 +432,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           height: 52,
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.black,
-                              side: const BorderSide(color: Color(0xFFE5E5EA)),
+                              foregroundColor: context.kova.text,
+                              side: BorderSide(color: context.kova.border),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),

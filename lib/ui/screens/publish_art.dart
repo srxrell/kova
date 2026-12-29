@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
 import 'package:kova_app/l10n/kova_l10n.dart';
+import 'package:kova_app/providers/theme_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -637,6 +638,7 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
   }
 
   Widget _buildField({
+    required BuildContext context,
     required TextEditingController controller,
     required String label,
     required String hint,
@@ -645,6 +647,7 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
     ValueChanged<String>? onSubmitted,
     Widget? suffixIcon,
   }) {
+    final c = context.kova;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -653,7 +656,7 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
           style: GoogleFonts.geologica(
             fontSize: 13.5,
             fontWeight: FontWeight.w700,
-            color: Colors.black,
+            color: c.text,
           ),
         ),
         const SizedBox(height: 8),
@@ -665,17 +668,17 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
           style: GoogleFonts.geologica(
             fontSize: 14.5,
             fontWeight: FontWeight.w500,
-            color: Colors.black,
+            color: c.text,
           ),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: GoogleFonts.geologica(
               fontSize: 14.5,
               fontWeight: FontWeight.w500,
-              color: const Color(0xFF9E9EA8),
+              color: c.textMuted,
             ),
             filled: true,
-            fillColor: const Color(0xFFF3F3F6),
+            fillColor: c.inputBg,
             suffixIcon: suffixIcon,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
@@ -693,8 +696,9 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.kova;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: c.bg,
       body: SafeArea(
         bottom: false,
         child: Center(
@@ -708,18 +712,18 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
                   child: Row(
                     children: [
                       Material(
-                        color: const Color(0xFFF5F5F7),
+                        color: c.surface,
                         shape: const CircleBorder(),
                         child: InkWell(
                           onTap: () => Navigator.of(context).pop(),
                           customBorder: const CircleBorder(),
-                          child: const SizedBox(
+                          child: SizedBox(
                             width: 42,
                             height: 42,
                             child: Icon(
                               Iconsax.arrow_left_2_copy,
                               size: 20,
-                              color: Colors.black87,
+                              color: c.text,
                             ),
                           ),
                         ),
@@ -731,7 +735,7 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
                           fontSize: 20,
                           fontWeight: FontWeight.w900,
                           letterSpacing: -0.5,
-                          color: Colors.black,
+                          color: c.text,
                         ),
                       ),
                     ],
@@ -786,6 +790,7 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
                       const SizedBox(height: 20),
 
                       _buildField(
+                        context: context,
                         controller: _titleController,
                         label: context.tr('title_optional'),
                         hint: context.tr('title_hint'),
@@ -793,6 +798,7 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
                       const SizedBox(height: 16),
 
                       _buildField(
+                        context: context,
                         controller: _descController,
                         label: context.tr('desc_optional'),
                         hint: context.tr('desc_hint'),
@@ -801,6 +807,7 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
                       const SizedBox(height: 16),
 
                       _buildField(
+                        context: context,
                         controller: _linkController,
                         label: context.tr('link_optional'),
                         hint: 'https://...',
@@ -809,14 +816,15 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
                       const SizedBox(height: 16),
 
                       _buildField(
+                        context: context,
                         controller: _tagController,
                         label: context.tr('tags_label'),
                         hint: context.tr('tags_hint'),
                         onSubmitted: _addTag,
                         suffixIcon: IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Iconsax.add_circle_copy,
-                            color: Color(0xFF7B61FF),
+                            color: c.accent,
                           ),
                           onPressed: () => _addTag(_tagController.text),
                         ),
@@ -833,7 +841,7 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
                                 vertical: 7,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF4F1FF),
+                                color: c.accentSoft,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Row(
@@ -844,17 +852,17 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
                                     style: GoogleFonts.geologica(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF7B61FF),
+                                      color: c.accent,
                                     ),
                                   ),
                                   const SizedBox(width: 6),
                                   GestureDetector(
                                     onTap: () =>
                                         setState(() => _tags.remove(tag)),
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.close_rounded,
                                       size: 16,
-                                      color: Color(0xFF7B61FF),
+                                      color: c.accent,
                                     ),
                                   ),
                                 ],
@@ -867,29 +875,31 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
 
                       Container(
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF5F5F7),
+                          color: c.surface,
                           borderRadius: BorderRadius.circular(18),
                         ),
                         child: SwitchListTile(
                           value: _allowComments,
                           onChanged: (v) => setState(() => _allowComments = v),
-                          activeTrackColor: Colors.black,
-                          activeThumbColor: Colors.white,
-                          inactiveTrackColor: const Color(0xFFDCDCDF),
+                          activeTrackColor: c.primaryBtnBg,
+                          activeThumbColor: c.primaryBtnFg,
+                          inactiveTrackColor: c.isDark
+                              ? const Color(0xFF3A3A44)
+                              : const Color(0xFFDCDCDF),
                           inactiveThumbColor: Colors.white,
                           trackOutlineColor:
                           const WidgetStatePropertyAll(Colors.transparent),
-                          secondary: const Icon(
+                          secondary: Icon(
                             Iconsax.message_copy,
                             size: 22,
-                            color: Colors.black,
+                            color: c.text,
                           ),
                           title: Text(
                             context.tr('allow_comments'),
                             style: GoogleFonts.geologica(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w700,
-                              color: Colors.black,
+                              color: c.text,
                             ),
                           ),
                         ),
@@ -900,7 +910,7 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
 
                 Container(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-                  color: Colors.white,
+                  color: c.bg,
                   child: SafeArea(
                     top: false,
                     child: SizedBox(
@@ -908,9 +918,10 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
                       height: 56,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.black,
-                          foregroundColor: Colors.white,
-                          disabledBackgroundColor: Colors.black54,
+                          backgroundColor: c.primaryBtnBg,
+                          foregroundColor: c.primaryBtnFg,
+                          disabledBackgroundColor:
+                              c.primaryBtnBg.withValues(alpha: 0.5),
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(18),
@@ -918,12 +929,12 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
                         ),
                         onPressed: _isPublishing ? null : _submit,
                         child: _isPublishing
-                            ? const SizedBox(
+                            ? SizedBox(
                           width: 22,
                           height: 22,
                           child: CircularProgressIndicator(
                             strokeWidth: 2.5,
-                            color: Colors.white,
+                            color: c.primaryBtnFg,
                           ),
                         )
                             : Text(

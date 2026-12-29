@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
 import 'package:kova_app/l10n/kova_l10n.dart';
+import 'package:kova_app/providers/theme_provider.dart';
 import 'package:kova_app/ui/widgets/kova_common.dart';
 import 'package:kova_app/ui/widgets/kova_glow_background.dart';
 
@@ -93,7 +94,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     style: GoogleFonts.geologica(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
-                      color: Colors.black,
+                      color: context.kova.text,
                     ),
                   ),
                 ],
@@ -124,8 +125,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 height: 56,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.black,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.kova.primaryBtnBg,
+                    foregroundColor: context.kova.primaryBtnFg,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
@@ -135,12 +136,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       ? null
                       : (_codeSent ? _resetPassword : _sendCode),
                   child: _loading
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 22,
                           height: 22,
                           child: CircularProgressIndicator(
                             strokeWidth: 2.5,
-                            color: Colors.white,
+                            color: context.kova.primaryBtnFg,
                           ),
                         )
                       : Text(
@@ -177,17 +178,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       style: GoogleFonts.geologica(
         fontSize: 17,
         fontWeight: FontWeight.w500,
-        color: Colors.black,
+        color: context.kova.text,
       ),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: GoogleFonts.geologica(
           fontSize: 17,
           fontWeight: FontWeight.w600,
-          color: const Color(0xFF9E9EA8),
+          color: context.kova.textMuted,
         ),
         filled: true,
-        fillColor: const Color(0xFFF3F3F6),
+        fillColor: context.kova.inputBg,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
           vertical: 18,

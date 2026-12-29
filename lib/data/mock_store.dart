@@ -164,6 +164,7 @@ class MockStore extends ChangeNotifier {
   bool hideNsfw = true;
   int themeModeIndex = 0;
   String language = 'en';
+  final ValueNotifier<int> appPrefsVersion = ValueNotifier<int>(0);
 
   ThemeMode get themeMode {
     switch (themeModeIndex) {
@@ -509,6 +510,8 @@ class MockStore extends ChangeNotifier {
     allowCommentsByDefault = data['allow_comments_default'] ?? true;
     showInSearch = data['show_in_search'] ?? true;
     allowMessagesFromStrangers = data['allow_mentions'] ?? true;
+    final prevTheme = themeModeIndex;
+    final prevLang = language;
     switch ((data['theme_mode'] ?? 'light').toString()) {
       case 'dark':
         themeModeIndex = 1;
@@ -521,6 +524,9 @@ class MockStore extends ChangeNotifier {
     }
     final lang = (data['language'] ?? 'en').toString();
     language = (lang == 'ru') ? 'ru' : 'en';
+    if (prevTheme != themeModeIndex || prevLang != language) {
+      appPrefsVersion.value++;
+    }
   }
 
   Future<void> fetchMe() async {
@@ -548,6 +554,19 @@ class MockStore extends ChangeNotifier {
     final list = await _api.getUserArtworks(userId);
     _mergeUserArtworks(userId, list);
     notifyListeners();
+  }
+
+  Future<KovaArtwork?> fetchArtworkByIdRemote(String artworkId) async {
+    final j = await _api.getArtworkById(artworkId);
+    final mapped = _artworkFromJson(j);
+    final idx = artworks.indexWhere((a) => a.id == mapped.id);
+    if (idx >= 0) {
+      artworks[idx] = mapped;
+    } else {
+      artworks.insert(0, mapped);
+    }
+    notifyListeners();
+    return mapped;
   }
 
   Future<void> fetchBookmarks() async {
@@ -973,6 +992,9 @@ class MockStore extends ChangeNotifier {
     if (nsfw != null) hideNsfw = nsfw;
     if (themeIndex != null) themeModeIndex = themeIndex;
     if (lang != null) language = lang;
+    if (themeIndex != null || lang != null) {
+      appPrefsVersion.value++;
+    }
     notifyListeners();
 
     String? modeStr;

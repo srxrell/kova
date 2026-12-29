@@ -9,6 +9,7 @@ import 'package:kova_app/ui/screens/profile_view.dart';
 import 'package:kova_app/ui/screens/search_screen.dart';
 import 'package:kova_app/ui/widgets/kova_common.dart';
 import 'package:kova_app/ui/widgets/kova_route.dart';
+import 'package:kova_app/utils/share_helper.dart';
 
 class ArtworkDetailScreen extends StatefulWidget {
   final String artworkId;
@@ -26,11 +27,19 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
   final TextEditingController _commentController = TextEditingController();
   final FocusNode _commentFocus = FocusNode();
   bool _sendingComment = false;
+  bool _loadingArtwork = false;
 
   @override
   void initState() {
     super.initState();
-    MockStore.instance.fetchComments(widget.artworkId).catchError((_) {});
+    final store = MockStore.instance;
+    if (!store.artworks.any((a) => a.id == widget.artworkId)) {
+      _loadingArtwork = true;
+      store.fetchArtworkByIdRemote(widget.artworkId).catchError((_) => null).whenComplete(() {
+        if (mounted) setState(() => _loadingArtwork = false);
+      });
+    }
+    store.fetchComments(widget.artworkId).catchError((_) {});
   }
 
   @override
@@ -63,14 +72,18 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
   }
 
   Future<void> _confirmDelete(KovaArtwork art) async {
+    final c = context.kova;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: c.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         title: Text(
           context.tr('delete_art_confirm'),
-          style: GoogleFonts.geologica(fontWeight: FontWeight.w800),
+          style: GoogleFonts.geologica(
+            fontWeight: FontWeight.w800,
+            color: c.text,
+          ),
         ),
         actions: [
           TextButton(
@@ -106,10 +119,19 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
     }
   }
 
-  void _shareArtwork(KovaArtwork art) {
-    final link = 'https://kova.art/artwork/${art.id}';
-    Clipboard.setData(ClipboardData(text: link));
-    showKovaToast(context, context.tr('art_link_copied'));
+  Future<void> _shareArtwork(KovaArtwork art) async {
+    final link = 'https://kova-artworks.serrelvorne.workers.dev/?artwork=${art.id}';
+    final shared = await shareLinkNative(
+      title: art.title,
+      text: art.title,
+      url: link,
+    );
+    if (!shared) {
+      await Clipboard.setData(ClipboardData(text: link));
+      if (mounted) {
+        showKovaToast(context, context.tr('art_link_copied'));
+      }
+    }
   }
 
   Future<void> _submitComment(KovaArtwork art) async {
@@ -133,14 +155,57 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
       listenable: MockStore.instance,
       builder: (context, _) {
         final store = MockStore.instance;
-        final art = store.artworks.firstWhere(
-          (a) => a.id == widget.artworkId,
-          orElse: () => store.artworks.first,
-        );
+        final c = context.kova;
+        final art = store.artworks.cast<KovaArtwork?>().firstWhere(
+              (a) => a?.id == widget.artworkId,
+              orElse: () => null,
+            );
+        if (art == null) {
+          return Scaffold(
+            backgroundColor: c.bg,
+            body: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                        child: Row(
+                          children: [
+                            KovaCircleIconButton(
+                              icon: Iconsax.arrow_left_2_copy,
+                              onTap: () => Navigator.of(context).pop(),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: Center(
+                          child: _loadingArtwork
+                              ? CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: c.accent,
+                                )
+                              : Text(
+                                  context.tr('arts_not_found'),
+                                  style: GoogleFonts.geologica(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: c.textMuted,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
         final author = store.getUserById(art.authorId);
         final isOwn = author.id == store.currentUser.id;
-
-        final c = context.kova;
         return Scaffold(
           backgroundColor: c.bg,
           body: SafeArea(
@@ -219,9 +284,9 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                                     Icon(
                                                       Iconsax.gallery_copy,
                                                       size: 44,
-                                                      color: Colors.black
+                                                      color: c.textMuted
                                                           .withValues(
-                                                        alpha: 0.16,
+                                                        alpha: 0.5,
                                                       ),
                                                     ),
                                                     const SizedBox(height: 8),
@@ -232,10 +297,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                                         fontSize: 12,
                                                         fontWeight:
                                                             FontWeight.w600,
-                                                        color: Colors.black
-                                                            .withValues(
-                                                          alpha: 0.3,
-                                                        ),
+                                                        color: c.textMuted,
                                                       ),
                                                     ),
                                                   ],
@@ -505,7 +567,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                 style: GoogleFonts.geologica(
                                   fontSize: 17,
                                   fontWeight: FontWeight.w800,
-                                  color: Colors.black,
+                                  color: c.text,
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -516,7 +578,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                     vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF5F5F7),
+                                    color: c.surface,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Text(
@@ -524,7 +586,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                     style: GoogleFonts.geologica(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF6E6E73),
+                                      color: c.textSecondary,
                                     ),
                                   ),
                                 ),
@@ -535,15 +597,15 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                             Container(
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF5F5F7),
+                                color: c.surface,
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Iconsax.lock_1_copy,
                                     size: 18,
-                                    color: Color(0xFF8E8E93),
+                                    color: c.textMuted,
                                   ),
                                   const SizedBox(width: 10),
                                   Expanded(
@@ -552,7 +614,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                       style: GoogleFonts.geologica(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600,
-                                        color: const Color(0xFF8E8E93),
+                                        color: c.textMuted,
                                       ),
                                     ),
                                   ),
@@ -563,7 +625,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                             Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF5F5F7),
+                                color: c.surface,
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: Text(
@@ -571,7 +633,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                 style: GoogleFonts.geologica(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w500,
-                                  color: const Color(0xFF8E8E93),
+                                  color: c.textMuted,
                                 ),
                               ),
                             )
@@ -588,7 +650,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                 child: Container(
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF5F5F7),
+                                    color: context.kova.surface,
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                   child: Row(
@@ -616,7 +678,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                                   style: GoogleFonts.geologica(
                                                     fontSize: 13,
                                                     fontWeight: FontWeight.w700,
-                                                    color: Colors.black,
+                                                    color: context.kova.text,
                                                   ),
                                                 ),
                                                 const SizedBox(width: 6),
@@ -626,7 +688,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                                     fontSize: 11,
                                                     fontWeight: FontWeight.w500,
                                                     color:
-                                                        const Color(0xFF8E8E93),
+                                                        context.kova.textMuted,
                                                   ),
                                                 ),
                                               ],
@@ -637,7 +699,8 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                               style: GoogleFonts.geologica(
                                                 fontSize: 13.5,
                                                 fontWeight: FontWeight.w400,
-                                                color: Colors.black87,
+                                                color:
+                                                    context.kova.textSecondary,
                                                 height: 1.35,
                                               ),
                                             ),

@@ -167,6 +167,8 @@ class KovaL10n {
     // API
     'insecure_conn': 'Небезопасное соединение: для удалённого сервера требуется HTTPS',
     'server_error': 'Ошибка сервера',
+    'ai_image_blocked': 'Обнаружены следы ИИ-генерации. На KOVA разрешены только работы людей.',
+    'ai_slop_account_blocked': 'Аккаунт заблокирован за публикацию ИИ-контента.',
     // Artwork Detail
     'delete_art_confirm': 'Удалить арт?',
     'art_deleted': 'Арт удалён',
@@ -368,6 +370,8 @@ class KovaL10n {
     // API
     'insecure_conn': 'Insecure connection: HTTPS is required for remote servers',
     'server_error': 'Server error',
+    'ai_image_blocked': 'AI-generated image detected. KOVA only allows human-made artwork.',
+    'ai_slop_account_blocked': 'Your account is restricted due to AI SLOP reports.',
     // Artwork Detail
     'delete_art_confirm': 'Delete artwork?',
     'art_deleted': 'Artwork deleted',

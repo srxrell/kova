@@ -88,14 +88,22 @@ class KovaUserAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     ImageProvider? image;
     if (user.avatarBytes != null) {
-      image = MemoryImage(user.avatarBytes!);
+      image = ResizeImage.resizeIfNeeded(
+        128,
+        null,
+        MemoryImage(user.avatarBytes!),
+      );
     } else if (user.avatarUrl != null && user.avatarUrl!.isNotEmpty) {
-      image = NetworkImage(user.avatarUrl!);
+      image = ResizeImage.resizeIfNeeded(
+        128,
+        null,
+        NetworkImage(user.avatarUrl!),
+      );
     }
 
     return CircleAvatar(
       radius: radius,
-      backgroundColor: const Color(0xFFE5E5EA),
+      backgroundColor: context.kova.surface,
       backgroundImage: image,
       child: image == null
           ? Icon(
@@ -128,36 +136,44 @@ class KovaArtCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final author = MockStore.instance.getUserById(item.authorId);
 
-    return GestureDetector(
-      onTap: onTap,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: AspectRatio(
-          aspectRatio: item.aspectRatio,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (item.imageBytes != null)
-                Image.memory(item.imageBytes!, fit: BoxFit.cover)
-              else if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
-                Image.network(
-                  item.imageUrl!,
-                  fit: BoxFit.cover,
-                  loadingBuilder: (context, child, progress) {
-                    if (progress == null) return child;
-                    return Container(color: item.placeholderColor);
-                  },
-                  errorBuilder: (context, _, _) => Container(
-                    color: item.placeholderColor,
-                    child: Center(
-                      child: Icon(
-                        Iconsax.gallery_slash_copy,
-                        size: 26,
-                        color: Colors.black.withValues(alpha: 0.2),
+    return RepaintBoundary(
+      child: GestureDetector(
+        onTap: onTap,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: AspectRatio(
+            aspectRatio: item.aspectRatio,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (item.imageBytes != null)
+                  Image.memory(
+                    item.imageBytes!,
+                    fit: BoxFit.cover,
+                    cacheWidth: 600,
+                    filterQuality: FilterQuality.medium,
+                  )
+                else if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
+                  Image.network(
+                    item.imageUrl!,
+                    fit: BoxFit.cover,
+                    cacheWidth: 600,
+                    filterQuality: FilterQuality.medium,
+                    loadingBuilder: (context, child, progress) {
+                      if (progress == null) return child;
+                      return Container(color: item.placeholderColor);
+                    },
+                    errorBuilder: (context, _, _) => Container(
+                      color: item.placeholderColor,
+                      child: Center(
+                        child: Icon(
+                          Iconsax.gallery_slash_copy,
+                          size: 26,
+                          color: Colors.black.withValues(alpha: 0.2),
+                        ),
                       ),
                     ),
-                  ),
-                )
+                  )
               else
                 Container(
                   color: item.placeholderColor,
@@ -248,7 +264,8 @@ class KovaArtCard extends StatelessWidget {
                     ),
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

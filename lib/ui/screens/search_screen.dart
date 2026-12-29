@@ -319,11 +319,12 @@ class _SearchScreenState extends State<SearchScreen> {
       itemCount: users.length,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
+        final c = context.kova;
         final user = users[index];
         return Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF5F5F7),
+            color: c.surface,
             borderRadius: BorderRadius.circular(18),
           ),
           child: Row(
@@ -353,7 +354,7 @@ class _SearchScreenState extends State<SearchScreen> {
                               style: GoogleFonts.geologica(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
-                                color: Colors.black,
+                                color: c.text,
                               ),
                             ),
                             Text(
@@ -363,7 +364,7 @@ class _SearchScreenState extends State<SearchScreen> {
                               style: GoogleFonts.geologica(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w500,
-                                color: const Color(0xFF8E8E93),
+                                color: c.textMuted,
                               ),
                             ),
                           ],
@@ -377,9 +378,9 @@ class _SearchScreenState extends State<SearchScreen> {
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor:
-                      user.isFollowing ? Colors.white : Colors.black,
+                      user.isFollowing ? c.inputBg : c.primaryBtnBg,
                   foregroundColor:
-                      user.isFollowing ? Colors.black : Colors.white,
+                      user.isFollowing ? c.text : c.primaryBtnFg,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -470,11 +471,11 @@ class _EmptySearchState extends StatelessWidget {
             Container(
               width: 64,
               height: 64,
-              decoration: const BoxDecoration(
-                color: Color(0xFFF4F1FF),
+              decoration: BoxDecoration(
+                color: context.kova.accentSoft,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 28, color: const Color(0xFF7B61FF)),
+              child: Icon(icon, size: 28, color: context.kova.accent),
             ),
             const SizedBox(height: 16),
             Text(
@@ -482,7 +483,7 @@ class _EmptySearchState extends StatelessWidget {
               style: GoogleFonts.geologica(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
-                color: Colors.black,
+                color: context.kova.text,
               ),
             ),
             const SizedBox(height: 6),
@@ -492,7 +493,7 @@ class _EmptySearchState extends StatelessWidget {
               style: GoogleFonts.geologica(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w500,
-                color: const Color(0xFF8E8E93),
+                color: context.kova.textMuted,
               ),
             ),
           ],
