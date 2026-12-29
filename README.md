@@ -27,4 +27,12 @@ Target platform - **Android** (Flutter).
 - **UI:** `Geologica` font, `iconsax_flutter` icons, `delightful_toast` notifications
 
 
-THE APP IS STILL UNFINISHED! THE ALPHA VERSION IS CURRENTLY IN DEVELOPMENT!
+## ⚠️ THE APP IS STILL UNFINISHED! THE ALPHA VERSION IS CURRENTLY IN DEVELOPMENT!
+
+
+## DOWNLOADS
+<p>Direct APK download - go to releases, latest tag</p>
+<p>Web version - https://kova-artworks.serrelvorne.workers.dev/ (or copy from about)</p>
+<p>Uptodown (Global): *coming soon*</p>
+<p>APKPure (Global): *coming soon*</p>
+<p>Trashbox (RU): *coming soon*</p>
