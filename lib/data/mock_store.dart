@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:kova_app/config/api_config.dart';
+import 'package:kova_app/l10n/kova_l10n.dart';
 import 'package:kova_app/services/kova_api_client.dart';
 import 'package:kova_app/ui/screens/publish_art.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -240,14 +241,14 @@ class MockStore extends ChangeNotifier {
   }
 
   String _formatTimeAgo(String? iso) {
-    if (iso == null || iso.isEmpty) return 'Недавно';
+    if (iso == null || iso.isEmpty) return KovaL10n.t('time_recently');
     final dt = DateTime.tryParse(iso)?.toLocal();
-    if (dt == null) return 'Недавно';
+    if (dt == null) return KovaL10n.t('time_recently');
     final diff = DateTime.now().difference(dt);
-    if (diff.inMinutes < 1) return 'Только что';
-    if (diff.inMinutes < 60) return '${diff.inMinutes} мин назад';
-    if (diff.inHours < 24) return '${diff.inHours} ч назад';
-    if (diff.inDays < 7) return '${diff.inDays} дн назад';
+    if (diff.inMinutes < 1) return KovaL10n.t('time_just_now');
+    if (diff.inMinutes < 60) return '${diff.inMinutes} ${KovaL10n.t('time_min_ago')}';
+    if (diff.inHours < 24) return '${diff.inHours} ${KovaL10n.t('time_hr_ago')}';
+    if (diff.inDays < 7) return '${diff.inDays} ${KovaL10n.t('time_day_ago')}';
     return '${dt.day.toString().padLeft(2, '0')}.${dt.month.toString().padLeft(2, '0')}';
   }
 
@@ -318,7 +319,7 @@ class MockStore extends ChangeNotifier {
 
     return KovaArtwork(
       id: id,
-      title: (j['title'] ?? 'Без названия').toString(),
+      title: (j['title'] ?? KovaL10n.t('untitled')).toString(),
       description: (j['description'] ?? '').toString(),
       aspectRatio: ratio,
       placeholderColor: const Color(0xFFE5DCFF),
@@ -807,7 +808,7 @@ class MockStore extends ChangeNotifier {
         authorUsername: uname,
         authorAvatarUrl: _resolveImageUrl(c['avatar']?.toString()),
         text: (c['text'] ?? trimmed).toString(),
-        timeAgo: 'Только что',
+        timeAgo: KovaL10n.t('time_just_now'),
       ),
     );
     art.commentsCount = art.comments.length;
@@ -905,7 +906,7 @@ class MockStore extends ChangeNotifier {
   Future<void> publishArtworkRemote(PublishArtworkPayload payload) async {
     final title = (payload.title?.trim().isNotEmpty ?? false)
         ? payload.title!.trim()
-        : 'Без названия';
+        : KovaL10n.t('untitled');
     final created = await _api.publishArtwork(
       title: title,
       description: payload.description,

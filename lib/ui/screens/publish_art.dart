@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/l10n/kova_l10n.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -180,7 +181,7 @@ class _PublishGalleryPickerScreenState extends State<PublishGalleryPickerScreen>
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        'НОВЫЙ АРТ',
+                        context.tr('new_art_title'),
                         style: GoogleFonts.geologica(
                           fontSize: 18,
                           fontWeight: FontWeight.w900,
@@ -204,7 +205,7 @@ class _PublishGalleryPickerScreenState extends State<PublishGalleryPickerScreen>
                         ),
                         onPressed: canProceed ? _goToDetails : null,
                         child: Text(
-                          'Далее',
+                          context.tr('next'),
                           style: GoogleFonts.geologica(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
@@ -251,7 +252,7 @@ class _PublishGalleryPickerScreenState extends State<PublishGalleryPickerScreen>
                       child: Row(
                         children: [
                           Text(
-                            'Галерея',
+                            context.tr('gallery'),
                             style: GoogleFonts.geologica(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
@@ -260,7 +261,7 @@ class _PublishGalleryPickerScreenState extends State<PublishGalleryPickerScreen>
                           ),
                           const Spacer(),
                           Text(
-                            '${_assets.length} фото',
+                            '${_assets.length} ${context.tr('photos_count')}',
                             style: GoogleFonts.geologica(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -356,7 +357,7 @@ class _PublishGalleryPickerScreenState extends State<PublishGalleryPickerScreen>
             ),
             const SizedBox(height: 14),
             Text(
-              'Нужен доступ к галерее',
+              context.tr('gallery_access_needed'),
               style: GoogleFonts.geologica(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
@@ -374,7 +375,7 @@ class _PublishGalleryPickerScreenState extends State<PublishGalleryPickerScreen>
               ),
               onPressed: () => PhotoManager.openSetting(),
               child: Text(
-                'Открыть настройки',
+                context.tr('open_settings'),
                 style: GoogleFonts.geologica(fontWeight: FontWeight.w700),
               ),
             ),
@@ -420,7 +421,7 @@ class _PublishGalleryPickerScreenState extends State<PublishGalleryPickerScreen>
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Выберите арт для загрузки',
+                  context.tr('pick_art_title'),
                   textAlign: TextAlign.center,
                   style: GoogleFonts.geologica(
                     fontSize: 16,
@@ -430,7 +431,7 @@ class _PublishGalleryPickerScreenState extends State<PublishGalleryPickerScreen>
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Поддерживаются изображения из галереи или с компьютера.',
+                  context.tr('pick_art_sub'),
                   textAlign: TextAlign.center,
                   style: GoogleFonts.geologica(
                     fontSize: 13,
@@ -455,7 +456,9 @@ class _PublishGalleryPickerScreenState extends State<PublishGalleryPickerScreen>
                 onPressed: _pickWebImage,
                 icon: const Icon(Iconsax.gallery_copy, size: 18),
                 label: Text(
-                  _selectedPreviewBytes == null ? 'Выбрать файл' : 'Выбрать другой',
+                  _selectedPreviewBytes == null
+                      ? context.tr('pick_file')
+                      : context.tr('pick_other_file'),
                   style: GoogleFonts.geologica(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -626,7 +629,7 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
     try {
       await widget.onPublish?.call(payload);
       if (!mounted) return;
-      _showToast('Арт опубликован!');
+      _showToast(context.tr('art_published'));
       Navigator.of(context).popUntil((route) => route.isFirst);
     } finally {
       if (mounted) setState(() => _isPublishing = false);
@@ -723,7 +726,7 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        'ПУБЛИКАЦИЯ',
+                        context.tr('publish_title'),
                         style: GoogleFonts.geologica(
                           fontSize: 20,
                           fontWeight: FontWeight.w900,
@@ -766,7 +769,7 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Text(
-                                      'Изменить',
+                                      context.tr('edit_btn'),
                                       style: GoogleFonts.geologica(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
@@ -784,22 +787,22 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
 
                       _buildField(
                         controller: _titleController,
-                        label: 'Заголовок (необязательно)',
-                        hint: 'Например: Neon Sketch #04',
+                        label: context.tr('title_optional'),
+                        hint: context.tr('title_hint'),
                       ),
                       const SizedBox(height: 16),
 
                       _buildField(
                         controller: _descController,
-                        label: 'Описание (необязательно)',
-                        hint: 'Расскажите об идее, кистях или процессе',
+                        label: context.tr('desc_optional'),
+                        hint: context.tr('desc_hint'),
                         maxLines: 3,
                       ),
                       const SizedBox(height: 16),
 
                       _buildField(
                         controller: _linkController,
-                        label: 'Ссылка (необязательно)',
+                        label: context.tr('link_optional'),
                         hint: 'https://...',
                         keyboardType: TextInputType.url,
                       ),
@@ -807,8 +810,8 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
 
                       _buildField(
                         controller: _tagController,
-                        label: 'Теги',
-                        hint: 'Добавьте тег и нажмите Enter',
+                        label: context.tr('tags_label'),
+                        hint: context.tr('tags_hint'),
                         onSubmitted: _addTag,
                         suffixIcon: IconButton(
                           icon: const Icon(
@@ -882,7 +885,7 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
                             color: Colors.black,
                           ),
                           title: Text(
-                            'Разрешить комментировать',
+                            context.tr('allow_comments'),
                             style: GoogleFonts.geologica(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w700,
@@ -924,7 +927,7 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
                           ),
                         )
                             : Text(
-                          'Опубликовать',
+                          context.tr('publish_btn'),
                           style: GoogleFonts.geologica(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,

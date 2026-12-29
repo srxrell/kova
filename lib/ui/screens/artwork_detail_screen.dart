@@ -69,14 +69,14 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         title: Text(
-          'Удалить арт?',
+          context.tr('delete_art_confirm'),
           style: GoogleFonts.geologica(fontWeight: FontWeight.w800),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
-              'Отмена',
+              context.tr('cancel'),
               style: GoogleFonts.geologica(color: const Color(0xFF8E8E93)),
             ),
           ),
@@ -88,7 +88,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
-              'Удалить',
+              context.tr('delete_btn'),
               style: GoogleFonts.geologica(fontWeight: FontWeight.w700),
             ),
           ),
@@ -99,17 +99,17 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
     try {
       await MockStore.instance.deleteArtworkRemote(art.id);
       if (!mounted) return;
-      showKovaToast(context, 'Арт удалён');
+      showKovaToast(context, context.tr('art_deleted'));
       Navigator.of(context).pop();
     } catch (e) {
-      if (mounted) showKovaToast(context, 'Не удалось удалить: $e');
+      if (mounted) showKovaToast(context, '${context.tr('delete_failed')}: $e');
     }
   }
 
   void _shareArtwork(KovaArtwork art) {
     final link = 'https://kova.art/artwork/${art.id}';
     Clipboard.setData(ClipboardData(text: link));
-    showKovaToast(context, 'Ссылка на арт скопирована');
+    showKovaToast(context, context.tr('art_link_copied'));
   }
 
   Future<void> _submitComment(KovaArtwork art) async {
@@ -121,7 +121,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
       _commentController.clear();
       _commentFocus.unfocus();
     } catch (e) {
-      if (mounted) showKovaToast(context, 'Не удалось отправить: $e');
+      if (mounted) showKovaToast(context, '${context.tr('send_failed')}: $e');
     } finally {
       if (mounted) setState(() => _sendingComment = false);
     }
@@ -226,7 +226,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                                     ),
                                                     const SizedBox(height: 8),
                                                     Text(
-                                                      'Щипок для зума',
+                                                      context.tr('pinch_zoom'),
                                                       style:
                                                           GoogleFonts.geologica(
                                                         fontSize: 12,
@@ -263,7 +263,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                     if (context.mounted) {
                                       showKovaToast(
                                         context,
-                                        'Не удалось поставить лайк',
+                                        context.tr('like_failed'),
                                       );
                                     }
                                   }
@@ -274,7 +274,9 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                 icon: art.isSaved
                                     ? Iconsax.bookmark_2
                                     : Iconsax.bookmark_2_copy,
-                                label: art.isSaved ? 'Сохранено' : 'Сохранить',
+                                label: art.isSaved
+                                    ? context.tr('saved')
+                                    : context.tr('save'),
                                 isActive: art.isSaved,
                                 activeColor: const Color(0xFF7B61FF),
                                 onTap: () async {
@@ -284,15 +286,15 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                       showKovaToast(
                                         context,
                                         art.isSaved
-                                            ? 'Добавлено в сохранённое'
-                                            : 'Удалено из сохранённого',
+                                            ? context.tr('added_to_saved')
+                                            : context.tr('removed_from_saved'),
                                       );
                                     }
                                   } catch (_) {
                                     if (context.mounted) {
                                       showKovaToast(
                                         context,
-                                        'Ошибка сохранения',
+                                        context.tr('save_error'),
                                       );
                                     }
                                   }
@@ -301,7 +303,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                               const Spacer(),
                               _ActionPillButton(
                                 icon: Iconsax.share_copy,
-                                label: 'Поделиться',
+                                label: context.tr('share'),
                                 onTap: () => _shareArtwork(art),
                               ),
                             ],
@@ -433,7 +435,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                 Clipboard.setData(
                                   ClipboardData(text: art.externalLink!),
                                 );
-                                showKovaToast(context, 'Ссылка скопирована');
+                                showKovaToast(context, context.tr('link_copied'));
                               },
                               child: Row(
                                 children: [
@@ -499,7 +501,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                           Row(
                             children: [
                               Text(
-                                'Комментарии',
+                                context.tr('comments'),
                                 style: GoogleFonts.geologica(
                                   fontSize: 17,
                                   fontWeight: FontWeight.w800,
@@ -546,7 +548,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: Text(
-                                      'Автор отключил комментарии к этой публикации',
+                                      context.tr('comments_disabled'),
                                       style: GoogleFonts.geologica(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600,
@@ -565,7 +567,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: Text(
-                                'Пока нет комментариев - будьте первым!',
+                                context.tr('comments_empty'),
                                 style: GoogleFonts.geologica(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w500,
@@ -756,7 +758,7 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
               child: Text(
-                'Пожаловаться на арт',
+                context.tr('report_art'),
                 style: GoogleFonts.geologica(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
@@ -787,11 +789,11 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                     if (!mounted) return;
                     showKovaToast(
                       context,
-                      marked ? 'Marked as AI SLOP' : 'Жалоба отправлена',
+                      marked ? 'Marked as AI SLOP' : context.tr('report_sent'),
                     );
                   } catch (e) {
                     if (!mounted) return;
-                    showKovaToast(context, 'Не удалось отправить: $e');
+                    showKovaToast(context, '${context.tr('send_failed')}: $e');
                   }
                 },
               ),

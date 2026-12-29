@@ -203,26 +203,28 @@ class PolicyScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                Expanded(
+                                Expanded(
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                    children: const [
+                    children: [
                       _PolicyCard(
-                        title: '1. Авторские права',
-                        body:
-                            'Вы сохраняете все права на публикуемые работы. Публикуйте только собственный контент или работы с разрешением автора.',
+                        title: context.tr('policy_1_title'),
+                        body: context.tr('policy_1_body'),
                       ),
-                      SizedBox(height: 12),
+                      const SizedBox(height: 12),
                       _PolicyCard(
-                        title: '2. Конфиденциальность',
-                        body:
-                            'Мы собираем только данные, необходимые для работы профиля, ленты и уведомлений. Ваши личные настройки приватности всегда под вашим контролем.',
+                        title: context.tr('policy_2_title'),
+                        body: context.tr('policy_2_body'),
                       ),
-                      SizedBox(height: 12),
+                      const SizedBox(height: 12),
                       _PolicyCard(
-                        title: '3. Правила сообщества',
-                        body:
-                            'Уважительное общение в комментариях, корректная маркировка контента 18+ и запрет спама помогают делать KOVA уютным пространством для художников.',
+                        title: context.tr('policy_3_title'),
+                        body: context.tr('policy_3_body'),
+                      ),
+                      const SizedBox(height: 12),
+                      _PolicyCard(
+                        title: context.tr('policy_4_title'),
+                        body: context.tr('policy_4_body'),
                       ),
                     ],
                   ),
@@ -363,7 +365,7 @@ class AboutAppScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'Минималистичная платформа для цифровых художников, дизайнеров и визуальных историй.',
+                          context.tr('about_desc'),
                           textAlign: TextAlign.center,
                           style: GoogleFonts.geologica(
                             fontSize: 14,

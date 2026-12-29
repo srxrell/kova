@@ -31,7 +31,7 @@ class _SavedScreenState extends State<SavedScreen> {
     try {
       await MockStore.instance.fetchBookmarks();
     } catch (_) {
-      if (mounted) showKovaToast(context, 'Не удалось обновить сохранённое');
+      if (mounted) showKovaToast(context, context.tr('saved_refresh_failed'));
     }
   }
 
@@ -118,7 +118,7 @@ class _SavedScreenState extends State<SavedScreen> {
                                             if (context.mounted) {
                                               showKovaToast(
                                                 context,
-                                                'Ошибка обновления закладки',
+                                                context.tr('bookmark_error'),
                                               );
                                             }
                                           }

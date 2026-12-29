@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:kova_app/config/api_config.dart';
+import 'package:kova_app/l10n/kova_l10n.dart';
 
 class ApiException implements Exception {
   final int statusCode;
@@ -32,7 +33,7 @@ class KovaApiClient {
         !(uri.scheme == 'http' && ApiConfig.isAllowedInsecureLocalHost(uri))) {
       throw ApiException(
         0,
-        'Небезопасное соединение: для удалённого сервера требуется HTTPS',
+        KovaL10n.t('insecure_conn'),
       );
     }
     if (query == null || query.isEmpty) return uri;
@@ -59,7 +60,7 @@ class KovaApiClient {
     }
     throw ApiException(
       res.statusCode,
-      text.isNotEmpty ? text : 'Ошибка сервера (${res.statusCode})',
+      text.isNotEmpty ? text : '${KovaL10n.t('server_error')} (${res.statusCode})',
     );
   }
 

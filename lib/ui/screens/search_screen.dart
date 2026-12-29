@@ -271,10 +271,10 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _buildArtResults(List<KovaArtwork> arts) {
     if (arts.isEmpty) {
-      return const _EmptySearchState(
+      return _EmptySearchState(
         icon: Iconsax.gallery_slash_copy,
-        title: 'Арты не найдены',
-        subtitle: 'Попробуйте другой запрос или выберите тег выше',
+        title: context.tr('arts_not_found'),
+        subtitle: context.tr('arts_not_found_sub'),
       );
     }
 
@@ -307,10 +307,10 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _buildAuthorResults(List<KovaUser> users) {
     if (users.isEmpty) {
-      return const _EmptySearchState(
+      return _EmptySearchState(
         icon: Iconsax.user_search_copy,
-        title: 'Авторы не найдены',
-        subtitle: 'Проверьте имя или @username пользователя',
+        title: context.tr('authors_not_found'),
+        subtitle: context.tr('authors_not_found_sub'),
       );
     }
 
@@ -357,7 +357,7 @@ class _SearchScreenState extends State<SearchScreen> {
                               ),
                             ),
                             Text(
-                              '@${user.username} · ${user.followersCount} подп.',
+                              '@${user.username} · ${user.followersCount} ${context.tr('followers_short')}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.geologica(
@@ -391,7 +391,9 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
                 onPressed: () => MockStore.instance.toggleFollow(user.id),
                 child: Text(
-                  user.isFollowing ? 'Вы подписаны' : 'Подписаться',
+                  user.isFollowing
+                      ? context.tr('following_btn')
+                      : context.tr('follow'),
                   style: GoogleFonts.geologica(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,

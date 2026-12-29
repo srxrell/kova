@@ -97,7 +97,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final name = _nameController.text.trim();
     final username = _usernameController.text.trim().replaceAll('@', '');
     if (name.isEmpty || username.isEmpty) {
-      showKovaToast(context, 'Имя и юзернейм не могут быть пустыми');
+      showKovaToast(context, context.tr('name_username_required'));
       return;
     }
 
@@ -115,10 +115,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         clearBannerBytes: _clearBannerBytes,
       );
       if (!mounted) return;
-      showKovaToast(context, 'Профиль обновлён');
+      showKovaToast(context, context.tr('profile_updated'));
       Navigator.of(context).pop();
     } catch (e) {
-      if (mounted) showKovaToast(context, 'Ошибка сохранения: $e');
+      if (mounted) showKovaToast(context, '${context.tr('save_failed')}: $e');
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -190,7 +190,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               children: [
                                 Text(
                                   _nameController.text.isEmpty
-                                      ? 'Имя профиля'
+                                      ? context.tr('profile_name_placeholder')
                                       : _nameController.text,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -285,7 +285,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               color: Color(0xFF7B61FF),
                             ),
                             label: Text(
-                              'Сменить аватар',
+                              context.tr('change_avatar'),
                               style: GoogleFonts.geologica(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
@@ -303,7 +303,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 });
                               },
                               child: Text(
-                                'Удалить',
+                                context.tr('delete_btn'),
                                 style: GoogleFonts.geologica(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
@@ -316,16 +316,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
                       const SizedBox(height: 12),
 
-                      _FieldLabel('Отображаемое имя'),
+                      _FieldLabel(context.tr('display_name')),
                       const SizedBox(height: 6),
                       _KovaInput(
                         controller: _nameController,
-                        hint: 'Например, Serell Vorne',
+                        hint: context.tr('display_name_hint'),
                         onChanged: (_) => setState(() {}),
                       ),
 
                       const SizedBox(height: 16),
-                      _FieldLabel('Юзернейм'),
+                      _FieldLabel(context.tr('username')),
                       const SizedBox(height: 6),
                       _KovaInput(
                         controller: _usernameController,
@@ -335,16 +335,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
 
                       const SizedBox(height: 16),
-                      _FieldLabel('О себе'),
+                      _FieldLabel(context.tr('bio')),
                       const SizedBox(height: 6),
                       _KovaInput(
                         controller: _bioController,
-                        hint: 'Расскажите о своём стиле и инструментах',
+                        hint: context.tr('bio_hint'),
                         maxLines: 3,
                       ),
 
                       const SizedBox(height: 22),
-                      _FieldLabel('Баннер профиля'),
+                      _FieldLabel(context.tr('profile_banner')),
                       const SizedBox(height: 10),
 
                       Container(
@@ -357,7 +357,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           children: [
                             Expanded(
                               child: _BannerModeBtn(
-                                label: 'Цвет HEX',
+                                label: context.tr('hex_color'),
                                 selected: _bannerType == 'color',
                                 onTap: () =>
                                     setState(() => _bannerType = 'color'),
@@ -365,7 +365,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             ),
                             Expanded(
                               child: _BannerModeBtn(
-                                label: 'Картинка',
+                                label: context.tr('image_mode'),
                                 selected: _bannerType == 'image',
                                 onTap: () =>
                                     setState(() => _bannerType = 'image'),
@@ -442,8 +442,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             icon: const Icon(Iconsax.image_copy, size: 20),
                             label: Text(
                               _bannerBytes != null
-                                  ? 'Выбрать другую картинку'
-                                  : 'Выбрать картинку из галереи',
+                                  ? context.tr('pick_other_image')
+                                  : context.tr('pick_image'),
                               style: GoogleFonts.geologica(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,

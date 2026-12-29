@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/l10n/kova_l10n.dart';
 import 'package:kova_app/providers/theme_provider.dart';
 import 'package:kova_app/ui/screens/homepage.dart';
 import 'package:kova_app/ui/screens/profile_view.dart';
@@ -43,11 +44,11 @@ class _MainShellState extends State<MainShell> {
               try {
                 await MockStore.instance.publishArtworkRemote(payload);
                 if (mounted) {
-                  showKovaToast(context, 'Арт опубликован');
+                  showKovaToast(context, context.tr('art_published_short'));
                 }
               } catch (e) {
                 if (mounted) {
-                  showKovaToast(context, 'Ошибка публикации: $e');
+                  showKovaToast(context, '${context.tr('publish_error')}: $e');
                 }
               }
             },

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
+import 'package:kova_app/l10n/kova_l10n.dart';
 import 'package:kova_app/ui/widgets/kova_common.dart';
 import 'package:kova_app/ui/widgets/kova_glow_background.dart';
 
@@ -30,7 +31,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Future<void> _sendCode() async {
     final email = _emailController.text.trim();
     if (!email.contains('@')) {
-      showKovaToast(context, 'Введите корректную почту');
+      showKovaToast(context, context.tr('enter_valid_email'));
       return;
     }
     setState(() => _loading = true);
@@ -38,7 +39,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       await MockStore.instance.forgotPasswordRemote(email);
       if (!mounted) return;
       setState(() => _codeSent = true);
-      showKovaToast(context, 'Код отправлен на почту');
+      showKovaToast(context, context.tr('code_sent_toast'));
     } catch (e) {
       if (mounted) showKovaToast(context, '$e');
     } finally {
@@ -51,7 +52,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final code = _codeController.text.trim();
     final newPass = _newPassController.text;
     if (code.length != 6 || newPass.length < 6) {
-      showKovaToast(context, 'Введите 6-значный код и новый пароль от 6 символов');
+      showKovaToast(context, context.tr('enter_code_and_pass'));
       return;
     }
     setState(() => _loading = true);
@@ -62,7 +63,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         newPassword: newPass,
       );
       if (!mounted) return;
-      showKovaToast(context, 'Пароль обновлён, теперь войдите');
+      showKovaToast(context, context.tr('password_reset_done'));
       Navigator.of(context).pop();
     } catch (e) {
       if (mounted) showKovaToast(context, '$e');
@@ -88,7 +89,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    'СБРОС ПАРОЛЯ',
+                    context.tr('reset_password_title'),
                     style: GoogleFonts.geologica(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
@@ -100,20 +101,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               const Spacer(),
               _input(
                 controller: _emailController,
-                hint: 'Введите почту',
+                hint: context.tr('enter_email'),
                 keyboardType: TextInputType.emailAddress,
               ),
               if (_codeSent) ...[
                 const SizedBox(height: 12),
                 _input(
                   controller: _codeController,
-                  hint: 'Код из письма (6 цифр)',
+                  hint: context.tr('code_hint'),
                   keyboardType: TextInputType.number,
                 ),
                 const SizedBox(height: 12),
                 _input(
                   controller: _newPassController,
-                  hint: 'Новый пароль (от 6 символов)',
+                  hint: context.tr('new_pass_hint'),
                   obscure: true,
                 ),
               ],
@@ -143,7 +144,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           ),
                         )
                       : Text(
-                          _codeSent ? 'Сменить пароль' : 'Отправить код',
+                          _codeSent
+                              ? context.tr('change_password')
+                              : context.tr('send_code'),
                           style: GoogleFonts.geologica(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,

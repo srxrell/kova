@@ -31,7 +31,7 @@ class _FeedScreenState extends State<FeedScreen> {
     try {
       await MockStore.instance.fetchArtworks();
     } catch (_) {
-      if (mounted) showKovaToast(context, 'Не удалось обновить ленту');
+      if (mounted) showKovaToast(context, context.tr('feed_refresh_failed'));
     }
   }
 

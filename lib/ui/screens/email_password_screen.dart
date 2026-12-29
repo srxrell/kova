@@ -44,11 +44,11 @@ class _EmailPasswordScreenState extends State<EmailPasswordScreen> {
     final newEmail = _emailController.text.trim();
     final pass = _emailPasswordController.text;
     if (!newEmail.contains('@') || !newEmail.contains('.')) {
-      showKovaToast(context, 'Введите корректный адрес почты');
+      showKovaToast(context, context.tr('invalid_email'));
       return;
     }
     if (pass.length < 6) {
-      showKovaToast(context, 'Введите текущий пароль (от 6 символов)');
+      showKovaToast(context, context.tr('enter_current_pass_6'));
       return;
     }
 
@@ -57,7 +57,7 @@ class _EmailPasswordScreenState extends State<EmailPasswordScreen> {
       await MockStore.instance.updateEmailRemote(newEmail, pass);
       if (!mounted) return;
       _emailPasswordController.clear();
-      showKovaToast(context, 'Почта обновлена');
+      showKovaToast(context, context.tr('email_updated'));
     } catch (e) {
       if (mounted) showKovaToast(context, '$e');
     } finally {
@@ -70,15 +70,15 @@ class _EmailPasswordScreenState extends State<EmailPasswordScreen> {
     final next = _newPassController.text;
     final conf = _confirmPassController.text;
     if (cur.length < 6) {
-      showKovaToast(context, 'Введите текущий пароль');
+      showKovaToast(context, context.tr('enter_current_pass'));
       return;
     }
     if (next.length < 6) {
-      showKovaToast(context, 'Новый пароль должен быть от 6 символов');
+      showKovaToast(context, context.tr('new_pass_min_6'));
       return;
     }
     if (next != conf) {
-      showKovaToast(context, 'Пароли не совпадают');
+      showKovaToast(context, context.tr('passwords_mismatch'));
       return;
     }
 
@@ -89,7 +89,7 @@ class _EmailPasswordScreenState extends State<EmailPasswordScreen> {
       _currentPassController.clear();
       _newPassController.clear();
       _confirmPassController.clear();
-      showKovaToast(context, 'Пароль успешно изменён');
+      showKovaToast(context, context.tr('password_changed'));
     } catch (e) {
       if (mounted) showKovaToast(context, '$e');
     } finally {
