@@ -9,6 +9,8 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
 import 'package:kova_app/l10n/kova_l10n.dart';
 import 'package:kova_app/providers/theme_provider.dart';
+import 'package:kova_app/ui/widgets/kova_common.dart';
+import 'package:kova_app/utils/heic_helper.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -19,6 +21,7 @@ class PublishArtworkPayload {
   final String? link;
   final List<String> tags;
   final bool allowComments;
+  final String? groupId;
 
   const PublishArtworkPayload({
     required this.imageBytes,
@@ -27,15 +30,18 @@ class PublishArtworkPayload {
     this.link,
     this.tags = const [],
     this.allowComments = true,
+    this.groupId,
   });
 }
 
 class PublishGalleryPickerScreen extends StatefulWidget {
   final Future<void> Function(PublishArtworkPayload payload)? onPublish;
+  final String? groupId;
 
   const PublishGalleryPickerScreen({
     super.key,
     this.onPublish,
+    this.groupId,
   });
 
   @override
@@ -52,11 +58,20 @@ class _PublishGalleryPickerScreenState extends State<PublishGalleryPickerScreen>
           imageQuality: 95,
     );
     if (file == null) return;
-        final bytes = await file.readAsBytes();
+    var bytes = await file.readAsBytes();
     if (!mounted) return;
-      setState(() {
-          _selectedPreviewBytes = bytes;
-        });
+    if (isHeicOrHeifBytes(bytes)) {
+      final converted = await convertHeicToJpegWeb(bytes);
+      if (!mounted) return;
+      if (converted == null) {
+        showKovaToast(context, context.tr('heic_not_supported_web'));
+        return;
+      }
+      bytes = converted;
+    }
+    setState(() {
+      _selectedPreviewBytes = bytes;
+    });
   }
   final ScrollController _scrollController = ScrollController();
 
@@ -145,8 +160,18 @@ class _PublishGalleryPickerScreenState extends State<PublishGalleryPickerScreen>
     if (kIsWeb) {
       bytes = _selectedPreviewBytes;
     } else {
-      if (_selectedAsset == null) return;
-      bytes = await _selectedAsset!.originBytes;
+      final asset = _selectedAsset;
+      if (asset == null) return;
+      bytes = await asset.originBytes;
+      if (bytes != null && isHeicOrHeifBytes(bytes)) {
+        final w = asset.width > 0 ? asset.width : 2048;
+        final h = asset.height > 0 ? asset.height : 2048;
+        bytes = await asset.thumbnailDataWithSize(
+          ThumbnailSize(w, h),
+          format: ThumbnailFormat.jpeg,
+          quality: 92,
+        );
+      }
     }
     if (bytes == null || !mounted) return;
 
@@ -154,6 +179,7 @@ class _PublishGalleryPickerScreenState extends State<PublishGalleryPickerScreen>
       MaterialPageRoute(
         builder: (_) => PublishDetailsScreen(
           imageBytes: bytes!,
+          groupId: widget.groupId,
           onPublish: widget.onPublish,
         ),
       ),
@@ -539,11 +565,13 @@ class _DarkCircleButton extends StatelessWidget {
 
 class PublishDetailsScreen extends StatefulWidget {
   final Uint8List imageBytes;
+  final String? groupId;
   final Future<void> Function(PublishArtworkPayload payload)? onPublish;
 
   const PublishDetailsScreen({
     super.key,
     required this.imageBytes,
+    this.groupId,
     this.onPublish,
   });
 
@@ -624,6 +652,7 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
           : _linkController.text.trim(),
       tags: List.unmodifiable(_tags),
       allowComments: _allowComments,
+      groupId: widget.groupId,
     );
 
     setState(() => _isPublishing = true);
@@ -632,6 +661,8 @@ class _PublishDetailsScreenState extends State<PublishDetailsScreen> {
       if (!mounted) return;
       _showToast(context.tr('art_published'));
       Navigator.of(context).popUntil((route) => route.isFirst);
+    } catch (_) {
+      // Error toast is handled by onPublish; keep user on details screen.
     } finally {
       if (mounted) setState(() => _isPublishing = false);
     }

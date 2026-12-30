@@ -61,6 +61,9 @@ class KovaApiClient {
     if (text.contains('account is marked as AI SLOP')) {
       throw ApiException(res.statusCode, KovaL10n.t('ai_slop_account_blocked'));
     }
+    if (text.contains('only valid png, jpg, gif')) {
+      throw ApiException(res.statusCode, KovaL10n.t('unsupported_image_format'));
+    }
     if (text.length > 180) {
       text = '${text.substring(0, 180)}...';
     }
@@ -351,6 +354,7 @@ class KovaApiClient {
     String? externalLink,
     List<String> tags = const [],
     bool allowComments = true,
+    String? groupId,
     String filename = 'artwork.jpg',
   }) async {
     final req = http.MultipartRequest('POST', _uri('/api/artworks'));
@@ -364,6 +368,9 @@ class KovaApiClient {
     }
     if (tags.isNotEmpty) {
       req.fields['tags'] = jsonEncode(tags);
+    }
+    if (groupId != null && groupId.isNotEmpty) {
+      req.fields['group_id'] = groupId;
     }
     req.fields['allow_comments'] = allowComments ? 'true' : 'false';
     req.files.add(
@@ -458,5 +465,107 @@ class KovaApiClient {
         .post(_uri('/api/notifications/$id/read'), headers: _headers())
         .timeout(const Duration(seconds: 30));
     _decodeResponse(res);
+  }
+
+  Future<List<Map<String, dynamic>>> getGroups({
+    String? styleTag,
+    String? skillLevel,
+  }) async {
+    final query = <String, String>{};
+    if (styleTag != null && styleTag.isNotEmpty) query['style_tag'] = styleTag;
+    if (skillLevel != null && skillLevel.isNotEmpty) {
+      query['skill_level'] = skillLevel;
+    }
+    final res = await http
+        .get(_uri('/api/groups', query), headers: _headers())
+        .timeout(const Duration(seconds: 30));
+    final list = _decodeResponse(res) as List;
+    return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<Map<String, dynamic>> createGroup({
+    required String name,
+    required String styleTag,
+    required String skillLevel,
+    String? description,
+    Uint8List? avatarBytes,
+  }) async {
+    final req = http.MultipartRequest('POST', _uri('/api/groups'));
+    req.headers.addAll(_headers());
+    req.fields['name'] = name;
+    req.fields['style_tag'] = styleTag;
+    req.fields['skill_level'] = skillLevel;
+    if (description != null && description.isNotEmpty) {
+      req.fields['description'] = description;
+    }
+    if (avatarBytes != null) {
+      req.files.add(
+        http.MultipartFile.fromBytes(
+          'avatar',
+          avatarBytes,
+          filename: 'group_avatar.jpg',
+        ),
+      );
+    }
+    final streamed = await req.send().timeout(const Duration(seconds: 30));
+    final res = await http.Response.fromStream(streamed);
+    return Map<String, dynamic>.from(_decodeResponse(res) as Map);
+  }
+
+  Future<Map<String, dynamic>> getGroupDetail(String groupId) async {
+    final res = await http
+        .get(_uri('/api/groups/$groupId'), headers: _headers())
+        .timeout(const Duration(seconds: 30));
+    return Map<String, dynamic>.from(_decodeResponse(res) as Map);
+  }
+
+  Future<Map<String, dynamic>> joinGroup(String groupId) async {
+    final res = await http
+        .post(_uri('/api/groups/$groupId/join'), headers: _headers())
+        .timeout(const Duration(seconds: 30));
+    return Map<String, dynamic>.from(_decodeResponse(res) as Map);
+  }
+
+  Future<Map<String, dynamic>> leaveGroup(String groupId) async {
+    final res = await http
+        .delete(_uri('/api/groups/$groupId/leave'), headers: _headers())
+        .timeout(const Duration(seconds: 30));
+    return Map<String, dynamic>.from(_decodeResponse(res) as Map);
+  }
+
+  Future<List<Map<String, dynamic>>> getGroupArtworks(String groupId) async {
+    final res = await http
+        .get(_uri('/api/groups/$groupId/artworks'), headers: _headers())
+        .timeout(const Duration(seconds: 30));
+    final list = _decodeResponse(res) as List;
+    return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> getGroupMessages(
+    String groupId, {
+    int limit = 60,
+  }) async {
+    final res = await http
+        .get(
+          _uri('/api/groups/$groupId/messages', {'limit': '$limit'}),
+          headers: _headers(),
+        )
+        .timeout(const Duration(seconds: 30));
+    final list = _decodeResponse(res) as List;
+    return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  Future<Map<String, dynamic>> sendGroupMessage(
+    String groupId,
+    String content,
+  ) async {
+    final res = await http
+        .post(
+          _uri('/api/groups/$groupId/messages'),
+          headers: _headers(jsonBody: true),
+          body: jsonEncode({'content': content}),
+        )
+        .timeout(const Duration(seconds: 30));
+    return Map<String, dynamic>.from(_decodeResponse(res) as Map);
   }
 }

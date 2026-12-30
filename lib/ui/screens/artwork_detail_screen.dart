@@ -409,7 +409,9 @@ class _ArtworkDetailScreenState extends State<ArtworkDetailScreen> {
                                                       ),
                                                     ),
                                                   ),
-                                                  if (author.isAiSlopMarked || art.authorIsAiSlopMarked) ...[
+                                                  if (art.isAiSlopMarked ||
+                                      author.isAiSlopMarked ||
+                                      art.authorIsAiSlopMarked) ...[
                                                     const SizedBox(width: 8),
                                                     const _AiSlopBadge(),
                                                   ],

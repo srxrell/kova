@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:delightful_toast/delight_toast.dart';
 import 'package:delightful_toast/toast/components/toast_card.dart';
 import 'package:delightful_toast/toast/utils/enums.dart';
@@ -14,6 +15,23 @@ Color parseHexColor(String hex, {Color fallback = const Color(0xFF8372F8)}) {
     if (parsed != null) return Color(parsed);
   }
   return fallback;
+}
+
+bool isHeicOrHeifBytes(Uint8List bytes) {
+  if (bytes.length < 12) return false;
+  if (bytes[4] != 0x66 ||
+      bytes[5] != 0x74 ||
+      bytes[6] != 0x79 ||
+      bytes[7] != 0x70) {
+    return false;
+  }
+  final brand = String.fromCharCodes(bytes.sublist(8, 12)).toLowerCase();
+  return brand == 'heic' ||
+      brand == 'heix' ||
+      brand == 'hevc' ||
+      brand == 'hevx' ||
+      brand == 'mif1' ||
+      brand == 'msf1';
 }
 
 void showKovaToast(BuildContext context, String message) {
@@ -239,6 +257,32 @@ class KovaArtCard extends StatelessWidget {
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                ),
+
+              if (item.isAiSlopMarked || item.authorIsAiSlopMarked)
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.redAccent.withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'AI SLOP',
+                      style: GoogleFonts.geologica(
+                        color: Colors.white,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.5,
+                        height: 1.0,
+                      ),
                     ),
                   ),
                 ),

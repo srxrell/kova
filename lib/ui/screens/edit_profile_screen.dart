@@ -7,6 +7,7 @@ import 'package:kova_app/data/mock_store.dart';
 import 'package:kova_app/l10n/kova_l10n.dart';
 import 'package:kova_app/providers/theme_provider.dart';
 import 'package:kova_app/ui/widgets/kova_common.dart';
+import 'package:kova_app/utils/heic_helper.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -70,8 +71,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       maxWidth: 800,
     );
     if (file == null) return;
-    final bytes = await file.readAsBytes();
+    var bytes = await file.readAsBytes();
     if (!mounted) return;
+    if (isHeicOrHeifBytes(bytes)) {
+      final converted = await convertHeicToJpegWeb(bytes);
+      if (!mounted) return;
+      if (converted == null) {
+        showKovaToast(context, context.tr('heic_not_supported_web'));
+        return;
+      }
+      bytes = converted;
+    }
     setState(() {
       _avatarBytes = bytes;
       _clearAvatar = false;
@@ -84,8 +94,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       maxWidth: 1400,
     );
     if (file == null) return;
-    final bytes = await file.readAsBytes();
+    var bytes = await file.readAsBytes();
     if (!mounted) return;
+    if (isHeicOrHeifBytes(bytes)) {
+      final converted = await convertHeicToJpegWeb(bytes);
+      if (!mounted) return;
+      if (converted == null) {
+        showKovaToast(context, context.tr('heic_not_supported_web'));
+        return;
+      }
+      bytes = converted;
+    }
     setState(() {
       _bannerType = 'image';
       _bannerBytes = bytes;

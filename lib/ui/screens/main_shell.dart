@@ -3,6 +3,7 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:kova_app/data/mock_store.dart';
 import 'package:kova_app/l10n/kova_l10n.dart';
 import 'package:kova_app/providers/theme_provider.dart';
+import 'package:kova_app/ui/screens/groups_screen.dart';
 import 'package:kova_app/ui/screens/homepage.dart';
 import 'package:kova_app/ui/screens/profile_view.dart';
 import 'package:kova_app/ui/screens/publish_art.dart';
@@ -25,8 +26,9 @@ class _MainShellState extends State<MainShell> {
 
   int get _navIndex {
     if (_stackIndex == 0) return 0;
-    if (_stackIndex == 1) return 2;
-    return 3;
+    if (_stackIndex == 1) return 1;
+    if (_stackIndex == 2) return 3;
+    return 4;
   }
 
   @override
@@ -36,7 +38,7 @@ class _MainShellState extends State<MainShell> {
   }
 
   void _onNavTap(int index) {
-    if (index == 1) {
+    if (index == 2) {
       Navigator.of(context).push(
         kovaRoute(
           PublishGalleryPickerScreen(
@@ -50,6 +52,7 @@ class _MainShellState extends State<MainShell> {
                 if (mounted) {
                   showKovaToast(context, '${context.tr('publish_error')}: $e');
                 }
+                rethrow;
               }
             },
           ),
@@ -61,10 +64,12 @@ class _MainShellState extends State<MainShell> {
     setState(() {
       if (index == 0) {
         _stackIndex = 0;
-      } else if (index == 2) {
+      } else if (index == 1) {
         _stackIndex = 1;
       } else if (index == 3) {
         _stackIndex = 2;
+      } else if (index == 4) {
+        _stackIndex = 3;
       }
     });
   }
@@ -77,6 +82,7 @@ class _MainShellState extends State<MainShell> {
         index: _stackIndex,
         children: const [
           FeedScreen(),
+          GroupsScreen(),
           SavedScreen(),
           ProfileView(isOwnProfile: true),
         ],
@@ -103,6 +109,7 @@ class _MainBottomNavBar extends StatelessWidget {
     final c = context.kova;
     final icons = [
       Iconsax.home_2_copy,
+      Iconsax.people_copy,
       Iconsax.camera_copy,
       Iconsax.bookmark_2_copy,
       Iconsax.profile_circle_copy,

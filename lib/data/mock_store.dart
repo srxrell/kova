@@ -137,6 +137,52 @@ class KovaArtwork {
   }) : comments = comments ?? [];
 }
 
+class KovaGroup {
+  final String id;
+  final String name;
+  final String? avatarUrl;
+  final String? description;
+  final String styleTag;
+  final String skillLevel;
+  final String creatorId;
+  int memberCount;
+  bool isMember;
+
+  KovaGroup({
+    required this.id,
+    required this.name,
+    this.avatarUrl,
+    this.description,
+    required this.styleTag,
+    required this.skillLevel,
+    required this.creatorId,
+    this.memberCount = 1,
+    this.isMember = false,
+  });
+}
+
+class KovaGroupMessage {
+  final String id;
+  final String groupId;
+  final String userId;
+  final String authorName;
+  final String authorUsername;
+  final String? authorAvatarUrl;
+  final String text;
+  final String timeAgo;
+
+  KovaGroupMessage({
+    required this.id,
+    required this.groupId,
+    required this.userId,
+    required this.authorName,
+    required this.authorUsername,
+    this.authorAvatarUrl,
+    required this.text,
+    required this.timeAgo,
+  });
+}
+
 class MockStore extends ChangeNotifier {
   MockStore._();
   static final MockStore instance = MockStore._();
@@ -153,6 +199,8 @@ class MockStore extends ChangeNotifier {
   bool isLoadingFeed = false;
   bool isLoadingBookmarks = false;
   bool isLoadingNotifications = false;
+  bool isLoadingGroups = false;
+  final List<KovaGroup> groups = [];
 
   bool isPrivateAccount = false;
   bool allowCommentsByDefault = true;
@@ -932,6 +980,7 @@ class MockStore extends ChangeNotifier {
       externalLink: payload.link,
       tags: payload.tags,
       allowComments: payload.allowComments,
+      groupId: payload.groupId,
       imageBytes: payload.imageBytes,
     );
     created['author_id'] = currentUser.id;
@@ -1083,5 +1132,130 @@ class MockStore extends ChangeNotifier {
     try {
       await _api.markNotificationRead(id);
     } catch (_) {}
+  }
+
+  KovaGroup _groupFromJson(Map<String, dynamic> j) {
+    return KovaGroup(
+      id: (j['id'] ?? '').toString(),
+      name: (j['name'] ?? '').toString(),
+      avatarUrl: _resolveImageUrl(j['avatar_url']?.toString()),
+      description: j['description']?.toString(),
+      styleTag: (j['style_tag'] ?? '').toString(),
+      skillLevel: (j['skill_level'] ?? 'beginner').toString(),
+      creatorId: (j['creator_id'] ?? '').toString(),
+      memberCount: (j['member_count'] as num?)?.toInt() ?? 0,
+      isMember: j['is_member'] == true,
+    );
+  }
+
+  KovaGroupMessage _groupMessageFromJson(Map<String, dynamic> j) {
+    final first = (j['firstname'] ?? '').toString().trim();
+    final last = (j['lastname'] ?? '').toString().trim();
+    final uname = (j['username'] ?? '').toString();
+    final full = [first, last].where((s) => s.isNotEmpty).join(' ');
+    return KovaGroupMessage(
+      id: (j['id'] ?? '').toString(),
+      groupId: (j['group_id'] ?? '').toString(),
+      userId: (j['user_id'] ?? '').toString(),
+      authorName: full.isNotEmpty ? full : uname,
+      authorUsername: uname,
+      authorAvatarUrl: _resolveImageUrl(j['avatar']?.toString()),
+      text: (j['content'] ?? '').toString(),
+      timeAgo: _formatTimeAgo(j['created_at']?.toString()),
+    );
+  }
+
+  Future<void> fetchGroups({String? styleTag, String? skillLevel}) async {
+    isLoadingGroups = true;
+    notifyListeners();
+    try {
+      final list = await _api.getGroups(
+        styleTag: styleTag,
+        skillLevel: skillLevel,
+      );
+      groups
+        ..clear()
+        ..addAll(list.map(_groupFromJson));
+    } finally {
+      isLoadingGroups = false;
+      notifyListeners();
+    }
+  }
+
+  Future<KovaGroup> createGroupRemote({
+    required String name,
+    required String styleTag,
+    required String skillLevel,
+    String? description,
+    Uint8List? avatarBytes,
+  }) async {
+    final created = await _api.createGroup(
+      name: name,
+      styleTag: styleTag,
+      skillLevel: skillLevel,
+      description: description,
+      avatarBytes: avatarBytes,
+    );
+    final mapped = _groupFromJson(created);
+    groups.insert(0, mapped);
+    notifyListeners();
+    return mapped;
+  }
+
+  Future<KovaGroup> fetchGroupDetail(String groupId) async {
+    final data = await _api.getGroupDetail(groupId);
+    final mapped = _groupFromJson(data);
+    final idx = groups.indexWhere((g) => g.id == mapped.id);
+    if (idx >= 0) {
+      groups[idx] = mapped;
+    } else {
+      groups.add(mapped);
+    }
+    notifyListeners();
+    return mapped;
+  }
+
+  Future<KovaGroup> toggleJoinGroup(String groupId) async {
+    final idx = groups.indexWhere((g) => g.id == groupId);
+    final wasMember = idx >= 0 ? groups[idx].isMember : false;
+    final res = wasMember
+        ? await _api.leaveGroup(groupId)
+        : await _api.joinGroup(groupId);
+    if (idx >= 0) {
+      groups[idx].isMember = res['is_member'] == true;
+      groups[idx].memberCount =
+          (res['member_count'] as num?)?.toInt() ?? groups[idx].memberCount;
+      notifyListeners();
+      return groups[idx];
+    }
+    return fetchGroupDetail(groupId);
+  }
+
+  Future<List<KovaArtwork>> fetchGroupArtworks(String groupId) async {
+    final list = await _api.getGroupArtworks(groupId);
+    final mapped = list.map(_artworkFromJson).toList();
+    for (final art in mapped) {
+      final idx = artworks.indexWhere((a) => a.id == art.id);
+      if (idx >= 0) {
+        artworks[idx] = art;
+      } else {
+        artworks.add(art);
+      }
+    }
+    notifyListeners();
+    return mapped;
+  }
+
+  Future<List<KovaGroupMessage>> fetchGroupMessages(String groupId) async {
+    final list = await _api.getGroupMessages(groupId);
+    return list.map(_groupMessageFromJson).toList();
+  }
+
+  Future<KovaGroupMessage> sendGroupMessageRemote(
+    String groupId,
+    String content,
+  ) async {
+    final created = await _api.sendGroupMessage(groupId, content);
+    return _groupMessageFromJson(created);
   }
 }
