@@ -197,6 +197,8 @@ class MockStore extends ChangeNotifier {
   String email = '';
   ProfileAvatarPosition avatarPosition = ProfileAvatarPosition.right;
   bool isLoadingFeed = false;
+  bool isLoadingMoreFeed = false;
+  bool hasMoreFeed = true;
   bool isLoadingBookmarks = false;
   bool isLoadingNotifications = false;
   bool isLoadingGroups = false;
@@ -584,16 +586,42 @@ class MockStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const int _feedPageSize = 14;
+
   Future<void> fetchArtworks() async {
     isLoadingFeed = true;
+    hasMoreFeed = true;
     notifyListeners();
     try {
-      final list = await _api.getArtworks();
+      final list = await _api.getArtworks(limit: _feedPageSize, offset: 0);
       artworks
         ..clear()
         ..addAll(list.map((j) => _artworkFromJson(j)));
+      hasMoreFeed = list.length >= _feedPageSize;
     } finally {
       isLoadingFeed = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchMoreArtworks() async {
+    if (isLoadingFeed || isLoadingMoreFeed || !hasMoreFeed) return;
+    isLoadingMoreFeed = true;
+    notifyListeners();
+    try {
+      final list = await _api.getArtworks(
+        limit: _feedPageSize,
+        offset: artworks.length,
+      );
+      for (final j in list) {
+        final mapped = _artworkFromJson(j);
+        if (!artworks.any((a) => a.id == mapped.id)) {
+          artworks.add(mapped);
+        }
+      }
+      hasMoreFeed = list.length >= _feedPageSize;
+    } finally {
+      isLoadingMoreFeed = false;
       notifyListeners();
     }
   }

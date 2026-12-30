@@ -23,6 +23,7 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
 
   late int _stackIndex;
+  late final Set<int> _visitedTabs;
 
   int get _navIndex {
     if (_stackIndex == 0) return 0;
@@ -35,6 +36,7 @@ class _MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
     _stackIndex = widget.initialTab;
+    _visitedTabs = {_stackIndex};
   }
 
   void _onNavTap(int index) {
@@ -71,6 +73,7 @@ class _MainShellState extends State<MainShell> {
       } else if (index == 4) {
         _stackIndex = 3;
       }
+      _visitedTabs.add(_stackIndex);
     });
   }
 
@@ -80,11 +83,19 @@ class _MainShellState extends State<MainShell> {
       backgroundColor: context.kova.bg,
       body: IndexedStack(
         index: _stackIndex,
-        children: const [
-          FeedScreen(),
-          GroupsScreen(),
-          SavedScreen(),
-          ProfileView(isOwnProfile: true),
+        children: [
+          _visitedTabs.contains(0)
+              ? const FeedScreen()
+              : const SizedBox.shrink(),
+          _visitedTabs.contains(1)
+              ? const GroupsScreen()
+              : const SizedBox.shrink(),
+          _visitedTabs.contains(2)
+              ? const SavedScreen()
+              : const SizedBox.shrink(),
+          _visitedTabs.contains(3)
+              ? const ProfileView(isOwnProfile: true)
+              : const SizedBox.shrink(),
         ],
       ),
       bottomNavigationBar: _MainBottomNavBar(

@@ -41,12 +41,22 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
-  <script defer src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
   <script>
+    window._kovaHeicLoader = null;
+    window.kovaLoadHeic2Any = function() {
+      if (typeof window.heic2any === 'function') return Promise.resolve();
+      if (window._kovaHeicLoader) return window._kovaHeicLoader;
+      window._kovaHeicLoader = new Promise(function(resolve, reject) {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+        s.onload = resolve;
+        s.onerror = function() { reject(new Error('Failed to load heic2any')); };
+        document.head.appendChild(s);
+      });
+      return window._kovaHeicLoader;
+    };
     window.kovaConvertHeicToJpeg = async function(uint8Bytes) {
-      if (typeof window.heic2any !== 'function') {
-        throw new Error('heic2any not loaded');
-      }
+      await window.kovaLoadHeic2Any();
       const blob = new Blob([uint8Bytes], { type: 'image/heic' });
       const res = await window.heic2any({
         blob: blob,

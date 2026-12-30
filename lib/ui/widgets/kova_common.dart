@@ -168,15 +168,15 @@ class KovaArtCard extends StatelessWidget {
                   Image.memory(
                     item.imageBytes!,
                     fit: BoxFit.cover,
-                    cacheWidth: 600,
-                    filterQuality: FilterQuality.medium,
+                    cacheWidth: 420,
+                    filterQuality: FilterQuality.low,
                   )
                 else if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
                   Image.network(
                     item.imageUrl!,
                     fit: BoxFit.cover,
-                    cacheWidth: 600,
-                    filterQuality: FilterQuality.medium,
+                    cacheWidth: 420,
+                    filterQuality: FilterQuality.low,
                     loadingBuilder: (context, child, progress) {
                       if (progress == null) return child;
                       return Container(color: item.placeholderColor);

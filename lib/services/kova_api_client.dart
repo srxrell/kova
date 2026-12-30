@@ -316,9 +316,15 @@ class KovaApiClient {
     return data['following'] == true;
   }
 
-  Future<List<Map<String, dynamic>>> getArtworks() async {
+  Future<List<Map<String, dynamic>>> getArtworks({
+    int limit = 14,
+    int offset = 0,
+  }) async {
     final res = await http
-        .get(_uri('/api/artworks'), headers: _headers())
+        .get(
+          _uri('/api/artworks', {'limit': '$limit', 'offset': '$offset'}),
+          headers: _headers(),
+        )
         .timeout(const Duration(seconds: 30));
     final list = _decodeResponse(res) as List;
     return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
